@@ -6,13 +6,13 @@
   },
   "paragraphs": {
     "en": [
-      "Mechanical R&D Engineer specializing in precision mechanical design, experimental prototyping and scientific instrumentation. Experienced in CAD-based mechanical development, additive manufacturing, FEA/CFD and hands-on fabrication, with a strong focus on rapid prototyping, experimental testing and iterative design optimization. Skilled in developing and validating mechanical and electromechanical systems, integrating sensors and hardware, and translating engineering concepts into functional laboratory prototypes."
+      "Mechanical R&D engineer focused on precision design, FEM/CFD simulation and experimental measurement technology. Solid knowledge of CAD-based design and iterative optimization, combined with high motivation and a willingness to learn, and a deep commitment to getting into composite materials."
     ],
     "de": [
-      "Ingenieur für mechanische F&E mit Schwerpunkt auf Präzisionskonstruktion, experimentellem Prototypenbau und wissenschaftlicher Messtechnik. Erfahrung in CAD-gestützter Konstruktion, additiver Fertigung, FEM/CFD und praktischer Fertigung, mit klarem Fokus auf Rapid Prototyping, experimenteller Prüfung und iterativer Designoptimierung. Ich entwickle und validiere mechanische und elektromechanische Systeme, integriere Sensorik und Hardware und setze Ingenieurkonzepte in funktionsfähige Laborprototypen um."
+      "Ingenieur für mechanische Forschung und Entwicklung mit Schwerpunkt auf Präzisionskonstruktion, FEM/CFD-Simulation und experimenteller Messtechnik. Fundierte Kenntnisse in CAD-gestützter Konstruktion und iterativer Optimierung, verbunden mit hoher Motivation und Lernbereitschaft, mich tiefgehend in den Bereich der Verbundwerkstoffe einzuarbeiten."
     ],
     "fa": [
-      "مهندس R&D مکانیک با تمرکز بر طراحی مکانیکی دقیق، نمونه‌سازی آزمایشی و ابزار دقیق علمی. تجربه در توسعه مکانیکی مبتنی بر CAD، ساخت افزایشی (Additive Manufacturing)، تحلیل FEA/CFD و ساخت عملی، با تمرکز قوی بر نمونه‌سازی سریع، آزمون تجربی و بهینه‌سازی تکرارشونده طراحی. توانایی توسعه و اعتبارسنجی سیستم‌های مکانیکی و الکترومکانیکی، یکپارچه‌سازی سنسورها و سخت‌افزار، و تبدیل مفاهیم مهندسی به نمونه‌های آزمایشگاهی کاربردی."
+      "مهندس پژوهش و توسعه مکانیک با تمرکز بر طراحی دقیق، شبیه‌سازی FEM/CFD و فناوری اندازه‌گیری تجربی. دانش پایه در طراحی مبتنی بر CAD و بهینه‌سازی تکرارشونده، همراه با انگیزه بالا و آمادگی یادگیری عمیق در حوزه مواد کامپوزیتی."
     ]
   },
   "facts": [
@@ -104,20 +104,20 @@
         "de": "CAD"
       },
       "items": {
-        "fa": [
-          "CATIA V5",
-          "SolidWorks",
-          "AutoCAD"
-        ],
         "en": [
-          "CATIA V5",
-          "SolidWorks",
-          "AutoCAD"
+          "CATIA V5 (very good)",
+          "SolidWorks (good)",
+          "AutoCAD (good)"
         ],
         "de": [
-          "CATIA V5",
-          "SolidWorks",
-          "AutoCAD"
+          "CATIA V5 (sehr gut)",
+          "SolidWorks (gut)",
+          "AutoCAD (gut)"
+        ],
+        "fa": [
+          "CATIA V5 (خیلی خوب)",
+          "SolidWorks (خوب)",
+          "AutoCAD (خوب)"
         ]
       }
     },
@@ -128,20 +128,20 @@
         "de": "CAE"
       },
       "items": {
-        "fa": [
-          "Ansys Fluent",
-          "Ansys Structural",
-          "Abaqus"
-        ],
         "en": [
-          "Ansys Fluent",
-          "Ansys Structural",
-          "Abaqus"
+          "Ansys Fluent (good)",
+          "Ansys Structural (good)",
+          "Abaqus (basics)"
         ],
         "de": [
-          "Ansys Fluent",
-          "Ansys Structural",
-          "Abaqus"
+          "Ansys Fluent (gut)",
+          "Ansys Structural (gut)",
+          "Abaqus (Grundkenntnisse)"
+        ],
+        "fa": [
+          "Ansys Fluent (خوب)",
+          "Ansys Structural (خوب)",
+          "Abaqus (مقدماتی)"
         ]
       }
     },
@@ -152,20 +152,20 @@
         "de": "Programmierung"
       },
       "items": {
-        "fa": [
-          "Python",
-          "Arduino (C/C++)",
-          "Unity"
-        ],
         "en": [
-          "Python",
-          "Arduino (C/C++)",
-          "Unity"
+          "Python (good)",
+          "Arduino (C/C++) (good)",
+          "Unity (good)"
         ],
         "de": [
-          "Python",
-          "Arduino (C/C++)",
-          "Unity"
+          "Python (gut)",
+          "Arduino (C/C++) (gut)",
+          "Unity (gut)"
+        ],
+        "fa": [
+          "Python (خوب)",
+          "Arduino (C/C++) (خوب)",
+          "Unity (خوب)"
         ]
       }
     },

@@ -121,9 +121,9 @@
         "09/2024"
       ],
       "role": {
-        "fa": "دستیار پژوهشی",
-        "en": "Research Assistant",
-        "de": "Wissenschaftlicher Mitarbeiter"
+        "fa": "کارآموزی",
+        "en": "Internship",
+        "de": "Praktikum"
       },
       "org": {
         "fa": "Institut für Prototypen und Modelltechnik (IPM)، آلمان",
@@ -385,9 +385,18 @@
         "de": "Hochschule Coburg"
       },
       "note": {
-        "en": [],
-        "fa": [],
-        "de": []
+        "en": [
+          "Thesis: Optimization of a chocolate 3D printer",
+          "Supervisor: Prof. Dr. Markus Stark"
+        ],
+        "de": [
+          "Abschlussarbeit: Optimierung eines Schokoladen-3D-Druckers",
+          "Betreuer: Prof. Dr. Markus Stark"
+        ],
+        "fa": [
+          "پایان‌نامه: بهینه‌سازی چاپگر سه‌بعدی شکلات",
+          "استاد راهنما: Prof. Dr. Markus Stark"
+        ]
       },
       "inactiveNote": {
         "fa": [
@@ -421,9 +430,15 @@
         "de": "Azad-Universität Zentral-Teheran, Iran"
       },
       "note": {
-        "en": [],
-        "fa": [],
-        "de": []
+        "en": [
+          "Thesis: Design and construction of a prototype of the Solar Windward, a hybrid system for power generation and natural ventilation"
+        ],
+        "de": [
+          "Abschlussarbeit: Entwurf und Bau eines Prototyps des Solar Windward, eines hybriden Systems für Stromerzeugung und natürliche Lüftung"
+        ],
+        "fa": [
+          "پایان‌نامه: طراحی و ساخت نمونه اولیه Solar Windward، سامانه ترکیبی تولید برق و تهویه طبیعی"
+        ]
       }
     },
     {
@@ -443,9 +458,15 @@
         "de": "Azad-Universität Karaj, Iran"
       },
       "note": {
-        "en": [],
-        "fa": [],
-        "de": []
+        "en": [
+          "Thesis: Design and structural calculation of a towing vehicle"
+        ],
+        "de": [
+          "Bachelorarbeit: Konstruktion und Berechnung eines Abschleppfahrzeugs"
+        ],
+        "fa": [
+          "پایان‌نامه: طراحی و محاسبه یک خودروی یدک‌کش"
+        ]
       },
       "inactiveNote": {
         "fa": [
