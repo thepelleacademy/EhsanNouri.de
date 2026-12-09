@@ -4,12 +4,18 @@ The search result page is server-rendered and carries its data as JSON
 (window.__PRELOADED_STATE__["app-unifiedResultlist"]), so no browser/Selenium is needed: one plain GET per
 result page gives title, company, city, date and a text snippet. Kept deliberately small and slow
 (few keywords, few pages, a pause between requests, once a day) and it stops on the first refusal.
-Settings: profile.yaml → stepstone."""
+Settings: profile.yaml → stepstone.
+
+StepStone does not answer requests from GitHub's servers, so the live search runs on Ehsan's own server
+(`python -m hunter stepstone --out FILE`, daily cron, see deploy/setup-stepstone.sh). The GitHub workflow
+copies that file over SSH and sets STEPSTONE_FILE; this source then just reads it."""
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
+from pathlib import Path
 
 import httpx
 
@@ -82,6 +88,26 @@ class StepstoneSource(Source):
         cfg = profile.get("stepstone") or {}
         if not cfg.get("enabled", True):
             return []
+        file = os.environ.get("STEPSTONE_FILE", "").strip()
+        if file:
+            return self.load_file(Path(file), log)
+        return self.fetch_live(client, cfg, lookback_days, log)
+
+    @staticmethod
+    def load_file(path: Path, log=print) -> list[Job]:
+        if not path.exists():
+            log(f"[stepstone] {path} not found (server run missing?) — skipping StepStone today")
+            return []
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            jobs = [Job.from_dict(d) for d in payload.get("jobs", [])]
+        except (ValueError, TypeError) as error:
+            log(f"[stepstone] could not read {path}: {error}")
+            return []
+        log(f"[stepstone] {len(jobs)} jobs from the server file (fetched {payload.get('fetched_at', '?')})")
+        return jobs
+
+    def fetch_live(self, client: httpx.Client, cfg: dict, lookback_days: int, log=print) -> list[Job]:
         queries = cfg.get("queries") or []
         locations = cfg.get("locations") or [{"city": "", "radius_km": 0}]
         max_pages = int(cfg.get("max_pages", 3))
@@ -97,8 +123,9 @@ class StepstoneSource(Source):
                     try:
                         r = client.get(url, timeout=30, headers={"Accept-Language": "de-DE,de;q=0.9,en;q=0.8"})
                     except httpx.HTTPError as error:
-                        log(f"[stepstone] {url} failed: {error}")
-                        break
+                        # A timeout here means StepStone silently drops requests from this machine: stop.
+                        log(f"[stepstone] {url} failed: {error} — stopping ({len(seen)} jobs so far)")
+                        return list(seen.values())
                     time.sleep(delay)
                     if r.status_code != 200:
                         # 403/429 = StepStone refuses automated requests from here: respect it, stop the source.

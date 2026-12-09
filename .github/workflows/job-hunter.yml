@@ -77,6 +77,28 @@ jobs:
         if: steps.guard.outputs.go == 'true'
         run: python -m pytest -q
 
+      - name: Setup SSH
+        if: steps.guard.outputs.go == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      - name: Fetch StepStone results from the server (made there by a daily cron)
+        if: steps.guard.outputs.go == 'true'
+        continue-on-error: true
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          scp -i ~/.ssh/deploy_key -P "${SSH_PORT:-22}" \
+            "${SSH_USER}@${SSH_HOST}:/opt/job-hunter-stepstone/stepstone.json" data/stepstone.json \
+            || echo "no StepStone file on the server yet"
+
       - name: Hunt
         if: steps.guard.outputs.go == 'true'
         env:
@@ -89,6 +111,7 @@ jobs:
           JOB_USERNAME: ${{ secrets.JOB_USERNAME }}
           JOB_PASSWORD: ${{ secrets.JOB_PASSWORD }}
           LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days }}
+          STEPSTONE_FILE: data/stepstone.json
           JOB_REQUIRE_ENCRYPTION: "1"   # refuse to run (and publish plaintext) if the login secrets are missing
         run: |
           flags=""
@@ -110,16 +133,6 @@ jobs:
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-
-      - name: Setup SSH
-        if: steps.guard.outputs.go == 'true' && github.event.inputs.deploy != 'false'
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-        run: |
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
 
       - name: Deploy site (rsync)
         if: steps.guard.outputs.go == 'true' && github.event.inputs.deploy != 'false'

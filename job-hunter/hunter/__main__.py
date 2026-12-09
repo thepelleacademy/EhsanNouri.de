@@ -19,7 +19,13 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-ai", action="store_true", help="skip Gemini (rule scores only)")
     r.add_argument("--no-notify", action="store_true", help="do not send Telegram")
     r.add_argument("--site-url", default="https://job.ehsannouri.de")
+    st = sub.add_parser("stepstone", help="search StepStone only and write the jobs to a JSON file (server cron)")
+    st.add_argument("--out", required=True, help="output JSON file")
+    st.add_argument("--days", type=int, default=7, help="how many days back")
     args = parser.parse_args(argv)
+
+    if args.cmd == "stepstone":
+        return stepstone_to_file(args.out, args.days)
 
     profile = load_profile()
     env = Env.from_environ(profile["ai"]["model"])
@@ -34,6 +40,28 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     # Every source empty = something is broken (network/API change): make the workflow go red.
     return 2 if summary["fetched"] == 0 else 0
+
+
+def stepstone_to_file(out: str, days: int) -> int:
+    import httpx
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    from .sources.base import user_agent
+    from .sources.stepstone import StepstoneSource
+
+    profile = load_profile()
+    with httpx.Client(headers={"User-Agent": user_agent()}, follow_redirects=True) as client:
+        jobs = StepstoneSource().fetch_live(client, profile.get("stepstone") or {}, days)
+    payload = {"fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               "jobs": [j.to_dict() for j in jobs]}
+    path = Path(out)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+    print(f"[stepstone] wrote {len(jobs)} jobs to {path}")
+    return 0 if jobs else 1
 
 
 if __name__ == "__main__":

@@ -30,3 +30,16 @@ def test_search_url():
     assert slug("München") == "muenchen" and slug("R&D Engineer") == "r-d-engineer"
     assert search_url("Konstrukteur", "München", 30, 7, 2) == "https://www.stepstone.de/jobs/konstrukteur/in-muenchen?radius=30&ag=age_7&page=2"
     assert search_url("Konstrukteur", "", 0, 3, 1) == "https://www.stepstone.de/jobs/konstrukteur?ag=age_7&page=1"
+
+
+def test_server_file_round_trip(tmp_path, monkeypatch):
+    from hunter.models import Job
+    from hunter.sources.stepstone import StepstoneSource
+    job = Job(source="stepstone", ref="1", title="Konstrukteur", company="A", location="Passau", url="https://x")
+    f = tmp_path / "stepstone.json"
+    f.write_text(json.dumps({"fetched_at": "t", "jobs": [job.to_dict()]}))
+    monkeypatch.setenv("STEPSTONE_FILE", str(f))
+    jobs = StepstoneSource().fetch(None, {"stepstone": {}}, 7, log=lambda *_: None)
+    assert [j.title for j in jobs] == ["Konstrukteur"]
+    monkeypatch.setenv("STEPSTONE_FILE", str(tmp_path / "missing.json"))
+    assert StepstoneSource().fetch(None, {"stepstone": {}}, 7, log=lambda *_: None) == []
