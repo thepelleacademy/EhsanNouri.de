@@ -124,6 +124,6 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           DEPLOY_PATH: ${{ secrets.JOB_DEPLOY_PATH }}
         run: |
-          rsync -az --delete-after --delay-updates \
+          rsync -az --chmod=D755,F644 --delete-after --delay-updates \
             -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT:-22}" \
             site/ "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/"
