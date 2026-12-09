@@ -1,16 +1,18 @@
 # .github/workflows/job-hunter.yml  (lives in the EhsanNouri.de repo; code is in /job-hunter)
 # Every day at 18:00 Europe/Berlin: fetch jobs → score → commit data → Telegram alert → deploy site/ to the server.
 #
-# GitHub cron is UTC only. Berlin is UTC+1 (winter) / UTC+2 (summer), so we trigger at 16:00 AND 17:00 UTC
-# and a guard step lets only the run that is really 18:xx in Berlin continue.
-# (GitHub may delay scheduled runs by some minutes; anything inside the 18:00 hour is fine.)
+# GitHub cron is UTC only and scheduled runs are often delayed by hours, so we trigger several times
+# and a guard lets the first run after 18:00 Berlin do the day's hunt. data/last_run.txt remembers the
+# last "hunt day" (a run before 18:00 Berlin counts as a late run for the previous day).
 
 name: Job Hunter (daily 18:00 Berlin)
 
 on:
   schedule:
-    - cron: "0 16 * * *"
-    - cron: "0 17 * * *"
+    - cron: "5 17 * * *"
+    - cron: "5 18 * * *"
+    - cron: "5 20 * * *"
+    - cron: "5 23 * * *"
   workflow_dispatch:
     inputs:
       no_ai:
@@ -37,22 +39,24 @@ jobs:
       run:
         working-directory: job-hunter
     steps:
-      - name: Guard — only continue at 18:xx Berlin (manual runs always continue)
-        id: guard
-        working-directory: ${{ github.workspace }}   # job-hunter/ does not exist before checkout
-        run: |
-          hour="$(TZ=Europe/Berlin date +%H)"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$hour" != "18" ]; then
-            echo "Berlin hour is $hour, not 18 — skipping this trigger."
-            echo "go=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "go=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@v5
-        if: steps.guard.outputs.go == 'true'
         with:
           fetch-depth: 1
+
+      - name: Guard — one hunt per day, first run after 18:00 Berlin (manual runs always continue)
+        id: guard
+        run: |
+          hour="$(TZ=Europe/Berlin date +%H)"
+          if [ "$hour" -ge 18 ]; then day="$(TZ=Europe/Berlin date +%F)"; else day="$(TZ=Europe/Berlin date -d yesterday +%F)"; fi
+          last="$(cat data/last_run.txt 2>/dev/null || true)"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$last" = "$day" ]; then
+            echo "Hunt for $day already done — skipping."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Hunting for $day (last run: ${last:-never})."
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-python@v5
         if: steps.guard.outputs.go == 'true'
@@ -85,6 +89,7 @@ jobs:
           flags=""
           if [ "${{ github.event.inputs.no_ai }}" = "true" ]; then flags="--no-ai"; fi
           python -m hunter run $flags
+          echo "${{ steps.guard.outputs.day }}" > data/last_run.txt
 
       - name: Commit data
         if: steps.guard.outputs.go == 'true' && always()
@@ -92,6 +97,7 @@ jobs:
           git config user.name  "job-hunter-bot"
           git config user.email "job-hunter-bot@users.noreply.github.com"
           git add data/state.enc.json site/data/jobs.enc.json
+          if [ -f data/last_run.txt ]; then git add data/last_run.txt; fi
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else
