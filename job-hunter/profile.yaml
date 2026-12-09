@@ -26,14 +26,14 @@ candidate:
 #  Run settings
 # ----------------------------------------------------------------------------
 settings:
-  lookback_days_daily: 3            # هر اجرا چند روز اخیر را می‌گیرد (هم‌پوشانی برای اطمینان)
-  backfill_days_first_run: 14       # اولین اجرا چند روز عقب برود
-  max_details_fetch: 60             # حداکثر درخواست جزئیات آگهی (Arbeitsagentur) در هر اجرا
+  lookback_days_daily: 7            # هر اجرا چند روز اخیر را می‌گیرد (هم‌پوشانی برای اطمینان)
+  backfill_days_first_run: 30       # اولین اجرا چند روز عقب برود
+  max_details_fetch: 250            # حداکثر درخواست جزئیات آگهی (Arbeitsagentur) در هر اجرا
   request_delay_seconds: 0.4
   min_rule_score_for_ai: 30         # حداقل امتیاز قانون‌محور برای رفتن به AI
   ai_max_jobs_per_run: 30
   ai_batch_size: 6
-  min_publish_score: 40             # حداقل امتیاز نهایی برای نمایش در سایت
+  min_publish_score: 25             # حداقل امتیاز نهایی برای نمایش در سایت
   notify_min_score: 60              # حداقل امتیاز برای آلارم تلگرام
   notify_max_items: 8
   notify_even_if_empty: true        # حتی بدون نتیجه‌ی خوب هم یک پیام کوتاه بفرست
@@ -69,6 +69,27 @@ queries:
     - "Feinwerktechnik"
     - "Gerätekonstrukteur"
     - "Entwicklungsingenieur Hardware"
+  arbeitsagentur:                   # فقط برای Arbeitsagentur (جست‌وجوی گسترده‌تر آلمانی)
+    - "Maschinenbauingenieur"
+    - "Ingenieur Maschinenbau"
+    - "Entwicklungsingenieur"
+    - "Konstrukteur"
+    - "CAD Konstrukteur"
+    - "Konstrukteur SolidWorks"
+    - "Konstrukteur CATIA"
+    - "Projektingenieur Maschinenbau"
+    - "Fertigungsingenieur"
+    - "Ingenieur Forschung und Entwicklung"
+    - "Berechnungsingenieur"
+    - "Simulationsingenieur"
+    - "Ingenieur Feinmechanik"
+    - "Ingenieur Optik"
+    - "Ingenieur Medizintechnik"
+    - "Ingenieur Luft- und Raumfahrt"
+    - "Applikationsingenieur"
+    - "Ingenieur Mechatronik"
+    - "Technischer Projektingenieur"
+    - "Ingenieur Sondermaschinenbau"
   en:
     - "Mechanical Design Engineer"
     - "R&D Engineer mechanical"

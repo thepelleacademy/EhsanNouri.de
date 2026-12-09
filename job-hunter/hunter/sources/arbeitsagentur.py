@@ -21,8 +21,8 @@ ENDPOINTS = [
 ]
 DETAIL_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobdetails/{b64}"
 JOB_PAGE = "https://www.arbeitsagentur.de/jobsuche/jobdetail/{ref}"
-PAGE_SIZE = 50
-MAX_PAGES = 3
+PAGE_SIZE = 100
+MAX_PAGES = 5   # up to 500 hits per query
 ANGEBOTSART_JOB = 1  # 1 = Arbeit (not Ausbildung/Praktikum)
 MAX_CONSECUTIVE_FAILURES = 3
 
@@ -70,7 +70,8 @@ class ArbeitsagenturSource(Source):
         return None
 
     def fetch(self, client: httpx.Client, profile: dict, lookback_days: int, log=print) -> list[Job]:
-        queries = profile["queries"]["de"] + profile["queries"]["en"]
+        queries = list(dict.fromkeys(profile["queries"]["de"] + profile["queries"].get("arbeitsagentur", [])
+                                    + profile["queries"]["en"]))
         seen: dict[str, Job] = {}
         failures = 0
         for query in queries:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 from datetime import date
 
@@ -24,7 +25,8 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
     own_client = client is None
     client = client or httpx.Client(headers={"User-Agent": user_agent()}, follow_redirects=True)
     sources = sources if sources is not None else build_sources(profile, companies, env)
-    lookback = cfg["backfill_days_first_run"] if state.is_empty else cfg["lookback_days_daily"]
+    lookback = int(os.environ.get("LOOKBACK_DAYS") or 0) or (
+        cfg["backfill_days_first_run"] if state.is_empty else cfg["lookback_days_daily"])
     log(f"[run] {day} · lookback {lookback} days · {len(sources)} sources")
 
     # 1) fetch -------------------------------------------------------------------------------

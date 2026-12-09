@@ -23,6 +23,10 @@ on:
         description: "Deploy site after the run"
         type: boolean
         default: true
+      lookback_days:
+        description: "How many days back to search (empty = profile.yaml default)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -84,6 +88,7 @@ jobs:
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           JOB_USERNAME: ${{ secrets.JOB_USERNAME }}
           JOB_PASSWORD: ${{ secrets.JOB_PASSWORD }}
+          LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days }}
           JOB_REQUIRE_ENCRYPTION: "1"   # refuse to run (and publish plaintext) if the login secrets are missing
         run: |
           flags=""
