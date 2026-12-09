@@ -6,9 +6,17 @@
   // ---- named settings (edit freely) ----
   const DATA_URL = "data/jobs.enc.json";
   const HOT_SCORE = 75;          // red glow + top badge
-  const NEW_DAYS = 3;            // "New" filter window
+  const NEW_DAYS = 3;
+  const MAX_CARDS = 500;         // render at most this many cards (thousands of DOM nodes make the page slow)            // "New" filter window
   const STORAGE_KEY = "jobhunter.v1";   // saved/hidden marks (per browser, never contains credentials)
   const STORAGE_LANG = "jobhunter.lang";
+  const STORAGE_FILTERS = "jobhunter.filters";   // last used filters (this browser only)
+  const FILTER_IDS = ["q", "minScore", "source", "sort", "fLoc", "fExclude", "fAge", "fNew", "fEnglish", "fSmall",
+    "fRemote", "fNoGerman", "fNoStaffing", "fNoBig", "fBavaria", "fSaved", "fHidden"];
+  const BAVARIA = ["bayern", "bavaria", "münchen", "munich", "nürnberg", "nuremberg", "augsburg", "regensburg",
+    "ingolstadt", "würzburg", "fürth", "erlangen", "bamberg", "bayreuth", "landshut", "passau", "deggendorf",
+    "straubing", "rosenheim", "kempten", "aschaffenburg", "schweinfurt", "neu-ulm", "amberg", "weiden",
+    "dingolfing", "freising", "erding", "garching", "ottobrunn", "unterschleißheim", "oberpfaffenhofen", "gilching"];
 
   const I18N = {
     en: {
@@ -16,6 +24,11 @@
       sortScore: "Best match", sortNew: "Newest", fNew: "New (3 days)", fEnglish: "English",
       fSmall: "Small / startup", fRemote: "Remote", fSaved: "Saved", fHidden: "Show hidden/applied",
       empty: "No jobs match these filters.", foot: "Scores are estimates. Company size/age is guessed by AI from the ad text — always verify.",
+      sortPosted: "Recently posted", locPh: "Cities, comma separated",
+      exclPh: "Hide words in title", ageAny: "Any date", age1: "Last 24 h", age3: "Last 3 days",
+      age7: "Last 7 days", age14: "Last 14 days", age30: "Last 30 days", reset: "Reset filters",
+      fNoGerman: "No fluent German required", fNoStaffing: "Hide staffing agencies", fNoBig: "Hide large companies",
+      fBavaria: "Bavaria only", capped: "showing the first {n}, narrow the filters",
       lastRun: "Last run", all: "All sources", open: "Open ad", save: "Save", saved: "Saved", applied: "Applied", hide: "Hide",
       jobs: "jobs shown", total: "total in DB", fresh: "new in 3 days", strong: "strong (≥ 75)", at: "at",
       english: "English", startup: "Startup", remote: "Remote", bavaria: "Bavaria", german_required: "German required",
@@ -31,6 +44,11 @@
       sortScore: "بهترین تطابق", sortNew: "جدیدترین", fNew: "جدید (۳ روز)", fEnglish: "انگلیسی",
       fSmall: "کوچک / استارتاپ", fRemote: "ریموت", fSaved: "ذخیره‌شده", fHidden: "نمایش مخفی/اقدام‌شده",
       empty: "هیچ آگهی‌ای با این فیلترها پیدا نشد.", foot: "امتیازها تخمینی‌اند. اندازه و سن شرکت را هوش مصنوعی از متن آگهی حدس می‌زند؛ حتماً خودت چک کن.",
+      sortPosted: "تازه‌ترین انتشار", locPh: "شهرها، با ویرگول جدا کن",
+      exclPh: "کلمه‌های حذف از عنوان", ageAny: "همه‌ی تاریخ‌ها", age1: "۲۴ ساعت اخیر",
+      age3: "۳ روز اخیر", age7: "۷ روز اخیر", age14: "۱۴ روز اخیر", age30: "۳۰ روز اخیر", reset: "پاک کردن فیلترها",
+      fNoGerman: "بدون نیاز به آلمانی روان", fNoStaffing: "بدون شرکت‌های کاریابی", fNoBig: "بدون شرکت‌های بزرگ",
+      fBavaria: "فقط بایرن", capped: "فقط {n} تای اول نشان داده می‌شود، فیلترها را دقیق‌تر کن",
       lastRun: "آخرین اجرا", all: "همه‌ی منابع", open: "باز کردن آگهی", save: "ذخیره", saved: "ذخیره شد", applied: "اقدام کردم", hide: "مخفی",
       jobs: "آگهی نمایش‌داده‌شده", total: "کل در پایگاه", fresh: "جدید در ۳ روز", strong: "قوی (≥ ۷۵)", at: "ساعت",
       english: "انگلیسی", startup: "استارتاپ", remote: "ریموت", bavaria: "بایرن", german_required: "آلمانی لازم است",
@@ -90,15 +108,29 @@
     sel.value = cur;
   }
 
+  const words = (id) => $(id).value.split(",").map((w) => w.trim().toLowerCase()).filter(Boolean);
+  const isBavaria = (j) => j.flags.includes("bavaria") || BAVARIA.some((c) => (j.location || "").toLowerCase().includes(c));
+  const needsGerman = (j) => j.flags.includes("german_required") || j.german === "fluent";
+
   function filtered() {
     const q = $("q").value.trim().toLowerCase();
     const min = +$("minScore").value;
     const src = $("source").value;
+    const locs = words("fLoc"), excl = words("fExclude");
+    const maxAge = +$("fAge").value;
     return data.jobs.filter((j) => {
       const m = marks[j.id] || {};
+      const title = (j.title || "").toLowerCase(), loc = (j.location || "").toLowerCase();
       if (j.score < min) return false;
       if (src && j.source !== src) return false;
-      if (q && !(j.title + " " + j.company + " " + j.location).toLowerCase().includes(q)) return false;
+      if (q && !q.split(/\s+/).every((w) => (title + " " + j.company + " " + loc).toLowerCase().includes(w))) return false;
+      if (locs.length && !locs.some((l) => loc.includes(l))) return false;
+      if (excl.length && excl.some((w) => title.includes(w))) return false;
+      if (maxAge && daysAgo(j.posted_at || j.first_seen) > maxAge) return false;
+      if ($("fNoGerman").checked && needsGerman(j)) return false;
+      if ($("fNoStaffing").checked && j.flags.includes("staffing")) return false;
+      if ($("fNoBig").checked && (j.flags.includes("big_company") || j.flags.includes("large") || j.company_size === "large")) return false;
+      if ($("fBavaria").checked && !isBavaria(j)) return false;
       if ($("fNew").checked && daysAgo(j.first_seen) > NEW_DAYS) return false;
       if ($("fEnglish").checked && !j.flags.includes("english")) return false;
       if ($("fSmall").checked && !isSmall(j)) return false;
@@ -108,7 +140,9 @@
       return true;
     }).sort($("sort").value === "new"
       ? (a, b) => (b.first_seen || "").localeCompare(a.first_seen || "") || b.score - a.score
-      : (a, b) => b.score - a.score);
+      : $("sort").value === "posted"
+        ? (a, b) => (b.posted_at || "").localeCompare(a.posted_at || "") || b.score - a.score
+        : (a, b) => b.score - a.score);
   }
 
   function tagFor(flag) {
@@ -160,9 +194,9 @@
   function render() {
     const rows = filtered();
     const list = $("list"); list.textContent = "";
-    rows.forEach((j) => list.appendChild(card(j)));
+    rows.slice(0, MAX_CARDS).forEach((j) => list.appendChild(card(j)));
     $("empty").hidden = rows.length > 0;
-    $("count").textContent = rows.length + " " + t("jobs");
+    $("count").textContent = rows.length + " " + t("jobs") + (rows.length > MAX_CARDS ? " · " + t("capped").replace("{n}", MAX_CARDS) : "");
     const stats = $("stats"); stats.textContent = "";
     stats.appendChild(stat(data.jobs.length, t("total")));
     stats.appendChild(stat(data.jobs.filter((j) => daysAgo(j.first_seen) <= NEW_DAYS).length, t("fresh")));
@@ -233,9 +267,31 @@
     $("lockBtn").addEventListener("click", showLogin);
   }
 
+  function saveFilters() {
+    const f = {};
+    FILTER_IDS.forEach((id) => { const n = $(id); f[id] = n.type === "checkbox" ? n.checked : n.value; });
+    safeSet(STORAGE_FILTERS, JSON.stringify(f));
+  }
+  function loadFilters() {
+    let f = {};
+    try { f = JSON.parse(safeGet(STORAGE_FILTERS) || "{}"); } catch (e) { f = {}; }
+    FILTER_IDS.forEach((id) => {
+      if (!(id in f) || id === "source") return;     // source options are built after login
+      const n = $(id);
+      if (n.type === "checkbox") n.checked = !!f[id]; else n.value = f[id];
+    });
+    $("minScoreOut").textContent = $("minScore").value;
+  }
+
   function init() {
-    ["q", "minScore", "source", "sort", "fNew", "fEnglish", "fSmall", "fRemote", "fSaved", "fHidden"].forEach((id) =>
-      $(id).addEventListener("input", () => { $("minScoreOut").textContent = $("minScore").value; render(); }));
+    loadFilters();
+    FILTER_IDS.forEach((id) =>
+      $(id).addEventListener("input", () => { $("minScoreOut").textContent = $("minScore").value; saveFilters(); render(); }));
+    $("fReset").addEventListener("click", () => {
+      FILTER_IDS.forEach((id) => { const n = $(id); if (n.type === "checkbox") n.checked = false; else n.value = n.defaultValue || ""; });
+      $("minScore").value = "30"; $("sort").value = "score"; $("fAge").value = "0"; $("source").value = "";
+      $("minScoreOut").textContent = "30"; saveFilters(); render();
+    });
     $("langBtn").addEventListener("click", () => { lang = lang === "fa" ? "en" : "fa"; safeSet(STORAGE_LANG, lang); applyLang(); });
     bindLogin();
     applyLang();          // translate the login screen

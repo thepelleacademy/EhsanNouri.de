@@ -58,12 +58,28 @@
         <select id="sort" aria-label="sort">
           <option value="score" data-i18n="sortScore">Best match</option>
           <option value="new" data-i18n="sortNew">Newest</option>
+          <option value="posted" data-i18n="sortPosted">Recently posted</option>
         </select>
+        <input id="fLoc" type="search" data-i18n-ph="locPh" placeholder="Cities, comma separated">
+        <input id="fExclude" type="search" data-i18n-ph="exclPh" placeholder="Hide words in title">
+        <select id="fAge" aria-label="posted within">
+          <option value="0" data-i18n="ageAny">Any date</option>
+          <option value="1" data-i18n="age1">Last 24 h</option>
+          <option value="3" data-i18n="age3">Last 3 days</option>
+          <option value="7" data-i18n="age7">Last 7 days</option>
+          <option value="14" data-i18n="age14">Last 14 days</option>
+          <option value="30" data-i18n="age30">Last 30 days</option>
+        </select>
+        <button id="fReset" class="chip" type="button" data-i18n="reset">Reset filters</button>
         <div class="toggles">
           <label class="toggle"><input type="checkbox" id="fNew"><span data-i18n="fNew">New (3 days)</span></label>
           <label class="toggle"><input type="checkbox" id="fEnglish"><span data-i18n="fEnglish">English</span></label>
           <label class="toggle"><input type="checkbox" id="fSmall"><span data-i18n="fSmall">Small / startup</span></label>
           <label class="toggle"><input type="checkbox" id="fRemote"><span data-i18n="fRemote">Remote</span></label>
+          <label class="toggle"><input type="checkbox" id="fNoGerman"><span data-i18n="fNoGerman">No fluent German required</span></label>
+          <label class="toggle"><input type="checkbox" id="fNoStaffing"><span data-i18n="fNoStaffing">Hide staffing agencies</span></label>
+          <label class="toggle"><input type="checkbox" id="fNoBig"><span data-i18n="fNoBig">Hide large companies</span></label>
+          <label class="toggle"><input type="checkbox" id="fBavaria"><span data-i18n="fBavaria">Bavaria only</span></label>
           <label class="toggle"><input type="checkbox" id="fSaved"><span data-i18n="fSaved">Saved</span></label>
           <label class="toggle"><input type="checkbox" id="fHidden"><span data-i18n="fHidden">Show hidden/applied</span></label>
         </div>

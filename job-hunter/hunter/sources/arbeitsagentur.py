@@ -23,6 +23,7 @@ DETAIL_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jo
 JOB_PAGE = "https://www.arbeitsagentur.de/jobsuche/jobdetail/{ref}"
 PAGE_SIZE = 100
 MAX_PAGES = 5   # up to 500 hits per query
+LOCAL_MAX_PAGES = 2   # per query and city in search_locations
 ANGEBOTSART_JOB = 1  # 1 = Arbeit (not Ausbildung/Praktikum)
 MAX_CONSECUTIVE_FAILURES = 3
 
@@ -92,7 +93,30 @@ class ArbeitsagenturSource(Source):
                     seen.setdefault(job.ref, job)
                 if len(batch) < PAGE_SIZE:
                     break
-        log(f"[arbeitsagentur] {len(seen)} unique jobs from {len(queries)} queries")
+        nationwide = len(seen)
+        # Extra searches around chosen cities (profile.yaml → search_locations). The nationwide search stops at
+        # MAX_PAGES per query, so a local search finds jobs near these cities that the nationwide one cut off.
+        local_queries = list(dict.fromkeys(profile["queries"]["de"] + profile["queries"].get("arbeitsagentur", [])))
+        for loc in profile.get("search_locations") or []:
+            if failures >= MAX_CONSECUTIVE_FAILURES:
+                break
+            where, radius = str(loc.get("city", "")).strip(), int(loc.get("radius_km", 50))
+            if not where:
+                continue
+            for query in local_queries:
+                for page in range(1, LOCAL_MAX_PAGES + 1):
+                    params = {"was": query, "wo": where, "umkreis": radius, "size": PAGE_SIZE, "page": page,
+                              "angebotsart": ANGEBOTSART_JOB, "veroeffentlichtseit": max(1, lookback_days)}
+                    data = self._search(client, params, log)
+                    if not data:
+                        break
+                    batch = parse_results(data)
+                    for job in batch:
+                        seen.setdefault(job.ref, job)
+                    if len(batch) < PAGE_SIZE:
+                        break
+        log(f"[arbeitsagentur] {len(seen)} unique jobs from {len(queries)} queries "
+            f"({len(seen) - nationwide} more from {len(profile.get('search_locations') or [])} city searches)")
         return list(seen.values())
 
     def fetch_detail(self, client: httpx.Client, job: Job) -> None:

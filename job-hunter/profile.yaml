@@ -49,8 +49,19 @@ ai:
   desc_chars_per_job: 1400
 
 # ----------------------------------------------------------------------------
-#  جست‌وجو
+#  جست‌وجو — کلیدواژه‌ها و شهرها را اینجا عوض کن (در GitHub روی آیکون مداد بزن، Commit کن؛
+#  اجرای بعدی از همین‌ها استفاده می‌کند)
 # ----------------------------------------------------------------------------
+search_locations:                   # Arbeitsagentur: علاوه بر کل آلمان، اطراف این شهرها هم جست‌وجو کن
+  - city: "Deggendorf"
+    radius_km: 50
+  - city: "München"
+    radius_km: 30
+  - city: "Regensburg"
+    radius_km: 40
+  - city: "Nürnberg"
+    radius_km: 40
+
 queries:
   de:
     - "Konstrukteur Maschinenbau"
