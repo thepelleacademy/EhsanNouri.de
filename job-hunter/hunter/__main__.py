@@ -51,6 +51,9 @@ def stepstone_to_file(out: str, days: int) -> int:
     from .sources.stepstone import StepstoneSource
 
     profile = load_profile()
+    if not (profile.get("stepstone") or {}).get("enabled", True):
+        print("[stepstone] disabled in profile.yaml — nothing to do")
+        return 0
     with httpx.Client(headers={"User-Agent": user_agent()}, follow_redirects=True) as client:
         jobs = StepstoneSource().fetch_live(client, profile.get("stepstone") or {}, days)
     payload = {"fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

@@ -63,7 +63,7 @@ search_locations:                   # Arbeitsagentur: علاوه بر کل آل�
     radius_km: 40
 
 stepstone:                          # StepStone.de (جانشین اسکریپر قدیمی) — کم و آهسته، روزی یک بار
-  enabled: true
+  enabled: false                    # خاموش: StepStone سرورهای GitHub و Hetzner را بلاک می‌کند (۲۰۲۶-۱۲-۰۹)
   max_pages: 3                      # هر صفحه ۲۵ آگهی
   delay_seconds: 3                  # مکث بین درخواست‌ها
   locations:                        # city خالی = کل آلمان
