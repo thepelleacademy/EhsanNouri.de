@@ -6,10 +6,11 @@ from .arbeitsagentur import ArbeitsagenturSource
 from .ats import AtsSource
 from .base import Source
 from .remotive import RemotiveSource
+from .stepstone import StepstoneSource
 
 
 def build_sources(profile: dict, companies: list[dict], env) -> list[Source]:
-    sources: list[Source] = [ArbeitsagenturSource(), ArbeitnowSource(), RemotiveSource()]
+    sources: list[Source] = [ArbeitsagenturSource(), ArbeitnowSource(), RemotiveSource(), StepstoneSource()]
     if env.adzuna_app_id and env.adzuna_app_key:
         sources.append(AdzunaSource(env.adzuna_app_id, env.adzuna_app_key))
     if companies:

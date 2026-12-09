@@ -1,0 +1,32 @@
+import json
+
+from hunter.sources.stepstone import parse_page, search_url, slug
+
+
+def page(items, page_count=2):
+    state = {"searchResults": {"items": items, "unifiedPagination": {"page": 1, "pageCount": page_count}}}
+    return ('<html><script>window.__PRELOADED_STATE__ = window.__PRELOADED_STATE__ || {};\n'
+            'window.__PRELOADED_STATE__["app-unifiedResultlist"] = ' + json.dumps(state) + ';\n</script></html>')
+
+
+def test_parse_page_reads_embedded_results():
+    html = page([{"id": 14843167, "title": "Konstrukteur (m/w/d)", "companyName": "Kleine GmbH",
+                  "location": "Straubing", "url": "https://www.stepstone.de/stellenangebote--x--14843167-inline.html?rltr=1",
+                  "textSnippet": "CATIA und SolidWorks", "jobBenefitsHtml": "<ul><li>Gleitzeit</li></ul>",
+                  "datePosted": "2026-12-03T19:11:02.847Z", "workFromHome": None},
+                 {"id": 2, "title": "", "url": "/x"}])
+    jobs, pages = parse_page(html)
+    assert pages == 2 and len(jobs) == 1
+    j = jobs[0]
+    assert (j.source, j.ref, j.company, j.location, j.posted_at) == ("stepstone", "14843167", "Kleine GmbH", "Straubing", "2026-12-03")
+    assert j.url.endswith("14843167-inline.html") and "CATIA" in j.description and "Gleitzeit" in j.description
+
+
+def test_parse_page_without_data_reports_zero_pages():
+    assert parse_page("<html>Access denied</html>") == ([], 0)
+
+
+def test_search_url():
+    assert slug("München") == "muenchen" and slug("R&D Engineer") == "r-d-engineer"
+    assert search_url("Konstrukteur", "München", 30, 7, 2) == "https://www.stepstone.de/jobs/konstrukteur/in-muenchen?radius=30&ag=age_7&page=2"
+    assert search_url("Konstrukteur", "", 0, 3, 1) == "https://www.stepstone.de/jobs/konstrukteur?ag=age_7&page=1"

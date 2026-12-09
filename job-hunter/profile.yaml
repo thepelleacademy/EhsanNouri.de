@@ -62,6 +62,26 @@ search_locations:                   # Arbeitsagentur: علاوه بر کل آل�
   - city: "Nürnberg"
     radius_km: 40
 
+stepstone:                          # StepStone.de (جانشین اسکریپر قدیمی) — کم و آهسته، روزی یک بار
+  enabled: true
+  max_pages: 3                      # هر صفحه ۲۵ آگهی
+  delay_seconds: 3                  # مکث بین درخواست‌ها
+  locations:                        # city خالی = کل آلمان
+    - city: ""
+    - city: "Deggendorf"
+      radius_km: 50
+    - city: "München"
+      radius_km: 30
+  queries:
+    - "Konstrukteur"
+    - "Entwicklungsingenieur Maschinenbau"
+    - "Mechanical Design Engineer"
+    - "Mechatronik Ingenieur"
+    - "Versuchsingenieur"
+    - "Additive Fertigung"
+    - "Messtechnik Ingenieur"
+    - "R&D Engineer"
+
 queries:
   de:
     - "Konstrukteur Maschinenbau"
