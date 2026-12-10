@@ -55,11 +55,14 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
     fresh: list[Job] = []
     batch_ids: set[str] = set()
     foreign = 0
+    foreign_places: dict[str, int] = {}
     for job in fetched:
         if not job.title or not job.url.startswith("http"):
             continue
         if geo.is_foreign(job.location, job.country):
             foreign += 1
+            key = f"{job.source}:{job.location or '?'}/{job.country or '-'}"
+            foreign_places[key] = foreign_places.get(key, 0) + 1
             continue
         if not job.region:
             job.region = geo.guess_state(job.location)
@@ -75,6 +78,9 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
         known_keys.add(job.dedupe_key)
         fresh.append(job)
     log(f"[run] {len(fresh)} new after dedupe ({foreign} outside Germany dropped)")
+    if foreign_places:
+        top = sorted(foreign_places.items(), key=lambda kv: -kv[1])[:12]
+        log("[run] dropped as foreign: " + ", ".join(f"{k} ×{n}" for k, n in top))
 
     # 3) cheap title gate, then details only for the survivors --------------------------------
     candidates: list[Job] = []
