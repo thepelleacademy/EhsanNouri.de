@@ -12,7 +12,7 @@
   const STORAGE_LANG = "jobhunter.lang";
   const STORAGE_FILTERS = "jobhunter.filters";   // last used filters (this browser only)
   const FILTER_IDS = ["q", "minScore", "source", "sort", "fLoc", "fExclude", "fAge", "fNew", "fEnglish", "fSmall",
-    "fRemote", "fNoGerman", "fNoStaffing", "fNoBig", "fBavaria", "fSaved", "fHidden"];
+    "fRemote", "fResearch", "fNoGerman", "fNoStaffing", "fNoBig", "fBavaria", "fSaved", "fHidden"];
   const BAVARIA = ["bayern", "bavaria", "münchen", "munich", "nürnberg", "nuremberg", "augsburg", "regensburg",
     "ingolstadt", "würzburg", "fürth", "erlangen", "bamberg", "bayreuth", "landshut", "passau", "deggendorf",
     "straubing", "rosenheim", "kempten", "aschaffenburg", "schweinfurt", "neu-ulm", "amberg", "weiden",
@@ -28,7 +28,7 @@
       exclPh: "Hide words in title", ageAny: "Any date", age1: "Last 24 h", age3: "Last 3 days",
       age7: "Last 7 days", age14: "Last 14 days", age30: "Last 30 days", reset: "Reset filters",
       fNoGerman: "No fluent German required", fNoStaffing: "Hide staffing agencies", fNoBig: "Hide large companies",
-      fBavaria: "Bavaria only", capped: "showing the first {n}, narrow the filters",
+      fBavaria: "Bavaria only", fResearch: "Research / university", research: "Research", capped: "showing the first {n}, narrow the filters",
       lastRun: "Last run", all: "All sources", open: "Open ad", save: "Save", saved: "Saved", applied: "Applied", hide: "Hide",
       jobs: "jobs shown", total: "total in DB", fresh: "new in 3 days", strong: "strong (≥ 75)", at: "at",
       english: "English", startup: "Startup", remote: "Remote", bavaria: "Bavaria", german_required: "German required",
@@ -48,7 +48,7 @@
       exclPh: "کلمه‌های حذف از عنوان", ageAny: "همه‌ی تاریخ‌ها", age1: "۲۴ ساعت اخیر",
       age3: "۳ روز اخیر", age7: "۷ روز اخیر", age14: "۱۴ روز اخیر", age30: "۳۰ روز اخیر", reset: "پاک کردن فیلترها",
       fNoGerman: "بدون نیاز به آلمانی روان", fNoStaffing: "بدون شرکت‌های کاریابی", fNoBig: "بدون شرکت‌های بزرگ",
-      fBavaria: "فقط بایرن", capped: "فقط {n} تای اول نشان داده می‌شود، فیلترها را دقیق‌تر کن",
+      fBavaria: "فقط بایرن", fResearch: "پژوهشی / دانشگاه", research: "پژوهشی", capped: "فقط {n} تای اول نشان داده می‌شود، فیلترها را دقیق‌تر کن",
       lastRun: "آخرین اجرا", all: "همه‌ی منابع", open: "باز کردن آگهی", save: "ذخیره", saved: "ذخیره شد", applied: "اقدام کردم", hide: "مخفی",
       jobs: "آگهی نمایش‌داده‌شده", total: "کل در پایگاه", fresh: "جدید در ۳ روز", strong: "قوی (≥ ۷۵)", at: "ساعت",
       english: "انگلیسی", startup: "استارتاپ", remote: "ریموت", bavaria: "بایرن", german_required: "آلمانی لازم است",
@@ -127,6 +127,7 @@
       if (locs.length && !locs.some((l) => loc.includes(l))) return false;
       if (excl.length && excl.some((w) => title.includes(w))) return false;
       if (maxAge && daysAgo(j.posted_at || j.first_seen) > maxAge) return false;
+      if ($("fResearch").checked && !j.flags.includes("research")) return false;
       if ($("fNoGerman").checked && needsGerman(j)) return false;
       if ($("fNoStaffing").checked && j.flags.includes("staffing")) return false;
       if ($("fNoBig").checked && (j.flags.includes("big_company") || j.flags.includes("large") || j.company_size === "large")) return false;
@@ -146,7 +147,7 @@
   }
 
   function tagFor(flag) {
-    const good = ["english", "startup", "remote", "bavaria"], bad = ["german_required", "big_company", "staffing"];
+    const good = ["english", "startup", "remote", "bavaria", "research"], bad = ["german_required", "big_company", "staffing"];
     const label = t(flag);
     if (!label) return null;
     return el("span", "tag " + (good.includes(flag) ? "good" : bad.includes(flag) ? "bad" : "warn"), label);

@@ -46,6 +46,8 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
 
     # 2) dedupe (within batch, and against everything already seen) ------------------------------
     known_keys = state.known_keys()
+    # A manual backfill (LOOKBACK_DAYS) gives earlier-rejected research titles a second look after rule changes.
+    recheck_research = bool(os.environ.get("LOOKBACK_DAYS"))
     fresh: list[Job] = []
     batch_ids: set[str] = set()
     for job in fetched:
@@ -54,7 +56,7 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
         if job.id in state.jobs:
             state.jobs[job.id].last_seen = day
             continue
-        if job.id in state.rejected:
+        if job.id in state.rejected and not (recheck_research and rules.is_research_title(job.title)):
             state.rejected[job.id] = day
             continue
         if job.id in batch_ids or job.dedupe_key in known_keys:
@@ -72,7 +74,8 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
         else:
             state.rejected[job.id] = day
     by_source = {s.name: s for s in sources}
-    need_detail = sorted((j for j in candidates if not j.description), key=lambda j: j.posted_at, reverse=True)
+    need_detail = sorted((j for j in candidates if not j.description),
+                         key=lambda j: (rules.is_research_title(j.title), j.posted_at), reverse=True)
     for job in need_detail[: int(cfg["max_details_fetch"])]:
         src = by_source.get(job.source)
         if src:

@@ -121,6 +121,22 @@ queries:
     - "Ingenieur Mechatronik"
     - "Technischer Projektingenieur"
     - "Ingenieur Sondermaschinenbau"
+    # پژوهشی / دانشگاه (Wissenschaftlicher Mitarbeiter)
+    - "Wissenschaftlicher Mitarbeiter Maschinenbau"
+    - "Wissenschaftlicher Mitarbeiter Mechatronik"
+    - "Wissenschaftlicher Mitarbeiter Konstruktion"
+    - "Wissenschaftlicher Mitarbeiter Prototyp"
+    - "Wissenschaftlicher Mitarbeiter Additive Fertigung"
+    - "Wissenschaftlicher Mitarbeiter Messtechnik"
+    - "Wissenschaftlicher Mitarbeiter Sensorik"
+    - "Wissenschaftlicher Mitarbeiter Elektrotechnik Mechanik"
+    - "Wissenschaftlicher Mitarbeiter Robotik"
+    - "Wissenschaftlicher Mitarbeiter Feinwerktechnik"
+    - "Wissenschaftlicher Mitarbeiter Technologie Campus"
+    - "Wissenschaftliche Mitarbeiterin Ingenieurwissenschaften"
+    - "Research Associate Mechanical Engineering"
+    - "Research Assistant Mechatronics"
+    - "Doktorand Maschinenbau"
   en:
     - "Mechanical Design Engineer"
     - "R&D Engineer mechanical"
@@ -272,10 +288,7 @@ big_companies:                      # شرکت‌های بزرگ (جریمه‌�
   - hella
   - valeo
   - rheinmetall
-  - fraunhofer
-  - max-planck
-  - helmholtz
-  - dlr
+# (Fraunhofer, Max-Planck, Helmholtz, DLR عمداً اینجا نیستند: برای موقعیت پژوهشی هدف خوبی هستند)
 
 staffing_markers:                   # شرکت‌های کاریابی/Zeitarbeit (جریمه)
   - randstad
@@ -298,6 +311,36 @@ staffing_markers:                   # شرکت‌های کاریابی/Zeitarbei
   - recruiting gmbh
   - "recruitment"
   - "headhunter"
+
+research_title_patterns:            # موقعیت پژوهشی/دانشگاهی → برچسب «پژوهشی» و امتیاز اضافه
+  - "wissenschaftl[^\\n]{0,15}(mitarbeit|beschäftigt|angestellt)"
+  - "wiss\\.\\s*mitarbeiter"
+  - "research (associate|assistant|engineer|scientist|fellow)"
+  - "\\bresearcher\\b"
+  - "doktorand"
+  - "promotions?stelle"
+  - "\\bph\\.?d\\b"
+  - "postdoc"
+research_text_patterns:             # نشانه‌ی دانشگاه/مؤسسه‌ی تحقیقاتی در متن یا نام کارفرما
+  - "universität"
+  - "university"
+  - "hochschule"
+  - "technische hochschule"
+  - "\\bth\\s"
+  - "fraunhofer"
+  - "max-planck"
+  - "helmholtz"
+  - "leibniz"
+  - "\\bdlr\\b"
+  - "forschungszentrum"
+  - "forschungsinstitut"
+  - "lehrstuhl"
+  - "institut für"
+  - "tv-l"
+  - "tvöd"
+  - "e 13"
+  - "e13"
+research_bonus: 15                  # امتیاز اضافه برای موقعیت پژوهشی
 
 preferred_locations:                # امتیاز کوچک مکانی
   - deggendorf

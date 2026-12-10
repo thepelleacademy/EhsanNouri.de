@@ -43,3 +43,18 @@ def test_server_file_round_trip(tmp_path, monkeypatch):
     assert [j.title for j in jobs] == ["Konstrukteur"]
     monkeypatch.setenv("STEPSTONE_FILE", str(tmp_path / "missing.json"))
     assert StepstoneSource().fetch(None, {"stepstone": {}}, 7, log=lambda *_: None) == []
+
+
+def test_research_positions_get_flag_and_bonus():
+    import yaml
+    from hunter.config import PROFILE_PATH
+    from hunter.models import Job
+    from hunter.prefilter import Rules
+    rules = Rules(yaml.safe_load(PROFILE_PATH.read_text(encoding="utf-8")))
+    assert rules.title_relevant("Wissenschaftliche/r Mitarbeiter/in (m/w/d)")
+    hit = rules.evaluate(Job("s", "1", "Wissenschaftliche/r Mitarbeiter/in (m/w/d)", "Technische Hochschule Deggendorf",
+                             "Deggendorf", "https://x", description="Prototypenbau, CAD, Sensorik und Messtechnik"))
+    assert "research" in hit.flags and not hit.reject
+    off_topic = rules.evaluate(Job("s", "2", "Wissenschaftlicher Mitarbeiter Germanistik", "Uni", "Passau", "https://x",
+                                   description="Literatur"))
+    assert off_topic.reject
