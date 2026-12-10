@@ -187,7 +187,7 @@ def test_notify_messages():
     msgs = notify.build_messages([good], 5, 60, 8, "https://job.ehsannouri.de", 0.012, ["x: 0 jobs"], True)
     assert len(msgs) == 1 and "88" in msgs[0] and "&lt;fit&gt;" in msgs[0] and "job.ehsannouri.de" in msgs[0]
     assert notify.build_messages([], 0, 60, 8, "u", 0, [], False) == []
-    assert "No strong" in notify.build_messages([], 3, 60, 8, "u", 0, [], True)[0]
+    assert "Run OK. 3 new" in notify.build_messages([], 3, 60, 8, "u", 0, [], True)[0]
 
 
 def test_notify_chunks_long_messages():

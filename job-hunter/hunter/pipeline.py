@@ -6,7 +6,8 @@ from datetime import date
 
 import httpx
 
-from . import ai, notify
+from . import ai, geo, notify
+from .sources.arbeitsagentur import custom_search
 from .config import SITE_DATA_PATH, Env
 from .models import Job
 from .prefilter import Rules
@@ -22,6 +23,9 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
     day = today.isoformat()
     cfg = profile["settings"]
     rules = Rules(profile)
+    custom = custom_search()
+    if custom:   # dashboard search: the words he typed count as relevant titles for this run
+        rules.title_kw += [w.lower() for q in custom[0] for w in q.split() if len(w) >= 4]
     own_client = client is None
     client = client or httpx.Client(headers={"User-Agent": user_agent()}, follow_redirects=True)
     sources = sources if sources is not None else build_sources(profile, companies, env)
@@ -50,9 +54,15 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
     recheck_research = bool(os.environ.get("LOOKBACK_DAYS"))
     fresh: list[Job] = []
     batch_ids: set[str] = set()
+    foreign = 0
     for job in fetched:
         if not job.title or not job.url.startswith("http"):
             continue
+        if geo.is_foreign(job.location, job.country):
+            foreign += 1
+            continue
+        if not job.region:
+            job.region = geo.guess_state(job.location)
         if job.id in state.jobs:
             state.jobs[job.id].last_seen = day
             continue
@@ -64,7 +74,7 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
         batch_ids.add(job.id)
         known_keys.add(job.dedupe_key)
         fresh.append(job)
-    log(f"[run] {len(fresh)} new after dedupe")
+    log(f"[run] {len(fresh)} new after dedupe ({foreign} outside Germany dropped)")
 
     # 3) cheap title gate, then details only for the survivors --------------------------------
     candidates: list[Job] = []

@@ -14,9 +14,11 @@ def build_messages(new_jobs: list[Job], total_new: int, min_score: int, max_item
     strong = sorted((j for j in new_jobs if j.final_score >= min_score), key=lambda j: -j.final_score)[:max_items]
     if not strong and not even_if_empty:
         return []
-    head = f"🛰 <b>Job Hunter — {len(strong)} strong match(es)</b>\n{total_new} new job(s) found today."
+    head = (f"🛰 <b>Job Hunter — {len(strong)} strong new match(es)</b>\n"
+            f"{total_new} new job(s) since the last run (jobs already sent are never repeated).")
     if not strong:
-        head = f"🛰 <b>Job Hunter</b>\nNo strong new matches today ({total_new} new, none ≥ {min_score})."
+        head = (f"🛰 <b>Job Hunter — status</b>\nRun OK. {total_new} new job(s) since the last run, "
+                f"none with score ≥ {min_score}.")
     footer = f"\n\n🔗 {html.escape(site_url)}\n💰 AI cost today: ${spent_usd:.3f}"
     if errors:
         footer += "\n⚠️ " + html.escape("; ".join(errors)[:300])

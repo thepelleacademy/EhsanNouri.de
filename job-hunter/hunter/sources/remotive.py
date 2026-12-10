@@ -44,8 +44,7 @@ class RemotiveSource(Source):
                 failures += 1
                 if failures >= 2:
                     break
-        # Remote roles open to Europe/Germany/worldwide only
-        keep = [j for j in seen.values()
-                if any(k in j.location.lower() for k in ("europe", "germany", "worldwide", "anywhere", "emea", "eu"))]
-        log(f"[remotive] {len(keep)} jobs (of {len(seen)}) open to Europe")
+        # Germany only (Ehsan's rule): remote roles that name Germany
+        keep = [j for j in seen.values() if any(k in j.location.lower() for k in ("germany", "deutschland"))]
+        log(f"[remotive] {len(keep)} jobs (of {len(seen)}) for Germany")
         return keep

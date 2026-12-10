@@ -6,6 +6,7 @@ The parser accepts both response shapes seen across API versions (v4 `stellenang
 from __future__ import annotations
 
 import base64
+import os
 from datetime import date
 
 import httpx
@@ -38,21 +39,39 @@ def parse_results(data: dict) -> list[Job]:
         if not (ref and title):
             continue
         company = item.get("arbeitgeber") or item.get("firma") or ""
-        city = ""
+        city = region = country = ""
         ort = item.get("arbeitsort")
         if isinstance(ort, dict):
-            city = ort.get("ort", "") or ort.get("region", "")
+            city, region, country = ort.get("ort", "") or ort.get("region", ""), ort.get("region", ""), ort.get("land", "")
         if not city:
             locs = item.get("stellenlokationen") or []
             if locs:
-                city = ((locs[0] or {}).get("adresse") or {}).get("ort", "")
+                adr = (locs[0] or {}).get("adresse") or {}
+                city, region, country = adr.get("ort", ""), adr.get("region", ""), adr.get("land", "")
         posted = (item.get("aktuelleVeroeffentlichungsdatum") or item.get("veroeffentlichungsdatum") or "")[:10]
         jobs.append(Job(
             source="arbeitsagentur", ref=ref, title=title, company=company, location=city,
             url=JOB_PAGE.format(ref=ref), posted_at=posted,
             employment_type=str(item.get("stellenangebotsart", "") or ""),
+            region=region if region and region.lower() not in ("deutschland", "germany") else "", country=country,
         ))
     return jobs
+
+
+def _split(value: str) -> list[str]:
+    return [p.strip() for p in (value or "").replace("\n", ",").split(",") if p.strip()][:20]
+
+
+def custom_search() -> tuple[list[str], list[str], int] | None:
+    """(queries, cities, radius) when a custom search was started from the dashboard, else None."""
+    queries = _split(os.environ.get("CUSTOM_QUERIES", ""))
+    if not queries:
+        return None
+    try:
+        radius = max(0, min(200, int(os.environ.get("CUSTOM_RADIUS") or 50)))
+    except ValueError:
+        radius = 50
+    return queries, _split(os.environ.get("CUSTOM_CITIES", "")), radius
 
 
 class ArbeitsagenturSource(Source):
@@ -71,6 +90,9 @@ class ArbeitsagenturSource(Source):
         return None
 
     def fetch(self, client: httpx.Client, profile: dict, lookback_days: int, log=print) -> list[Job]:
+        custom = custom_search()
+        if custom:
+            return self.fetch_custom(client, *custom, lookback_days, log)
         queries = list(dict.fromkeys(profile["queries"]["de"] + profile["queries"].get("arbeitsagentur", [])
                                     + profile["queries"]["en"]))
         seen: dict[str, Job] = {}
@@ -117,6 +139,28 @@ class ArbeitsagenturSource(Source):
                         break
         log(f"[arbeitsagentur] {len(seen)} unique jobs from {len(queries)} queries "
             f"({len(seen) - nationwide} more from {len(profile.get('search_locations') or [])} city searches)")
+        return list(seen.values())
+
+    def fetch_custom(self, client, queries: list[str], cities: list[str], radius: int, lookback_days: int,
+                     log=print) -> list[Job]:
+        """Search started from the dashboard: only these keywords (× these cities, or all of Germany)."""
+        seen: dict[str, Job] = {}
+        for city in cities or [""]:
+            for query in queries:
+                for page in range(1, MAX_PAGES + 1):
+                    params = {"was": query, "size": PAGE_SIZE, "page": page, "angebotsart": ANGEBOTSART_JOB,
+                              "veroeffentlichtseit": max(1, lookback_days)}
+                    if city:
+                        params.update({"wo": city, "umkreis": radius})
+                    data = self._search(client, params, log)
+                    if not data:
+                        break
+                    batch = parse_results(data)
+                    for job in batch:
+                        seen.setdefault(job.ref, job)
+                    if len(batch) < PAGE_SIZE:
+                        break
+        log(f"[arbeitsagentur] custom search {queries} in {cities or ['Germany']}: {len(seen)} jobs")
         return list(seen.values())
 
     def fetch_detail(self, client: httpx.Client, job: Job) -> None:

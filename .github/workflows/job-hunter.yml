@@ -1,18 +1,15 @@
 # .github/workflows/job-hunter.yml  (lives in the EhsanNouri.de repo; code is in /job-hunter)
 # Every day at 18:00 Europe/Berlin: fetch jobs → score → commit data → Telegram alert → deploy site/ to the server.
 #
-# GitHub cron is UTC only and scheduled runs are often delayed by hours, so we trigger several times
-# and a guard lets the first run after 18:00 Berlin do the day's hunt. data/last_run.txt remembers the
-# last "hunt day" (a run before 18:00 Berlin counts as a late run for the previous day).
+# Runs every 6 hours (00/06/12/18 Berlin). GitHub cron is UTC and scheduled runs are often delayed by hours,
+# so it triggers every hour and a guard lets the first run in each 6-hour slot do the hunt.
+# data/last_run.txt remembers the last slot. Every hunt sends a Telegram status message (new jobs only).
 
-name: Job Hunter (daily 18:00 Berlin)
+name: Job Hunter (every 6 hours)
 
 on:
   schedule:
-    - cron: "5 17 * * *"
-    - cron: "5 18 * * *"
-    - cron: "5 20 * * *"
-    - cron: "5 23 * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       no_ai:
@@ -27,6 +24,18 @@ on:
         description: "How many days back to search (empty = profile.yaml default)"
         type: string
         default: ""
+      queries:
+        description: "Custom search: keywords, comma separated (empty = normal run)"
+        type: string
+        default: ""
+      cities:
+        description: "Custom search: cities, comma separated (empty = all of Germany)"
+        type: string
+        default: ""
+      radius_km:
+        description: "Custom search: radius around each city in km"
+        type: string
+        default: "50"
 
 permissions:
   contents: write
@@ -47,15 +56,15 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Guard — one hunt per day, first run after 18:00 Berlin (manual runs always continue)
+      - name: Guard — one hunt per 6-hour slot (manual runs always continue)
         id: guard
         run: |
-          hour="$(TZ=Europe/Berlin date +%H)"
-          if [ "$hour" -ge 18 ]; then day="$(TZ=Europe/Berlin date +%F)"; else day="$(TZ=Europe/Berlin date -d yesterday +%F)"; fi
+          hour="$(TZ=Europe/Berlin date +%-H)"
+          day="$(TZ=Europe/Berlin date +%F)T$(printf '%02d' $(( hour / 6 * 6 )))"
           last="$(cat data/last_run.txt 2>/dev/null || true)"
           echo "day=$day" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$last" = "$day" ]; then
-            echo "Hunt for $day already done — skipping."
+            echo "Hunt for slot $day already done — skipping."
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "Hunting for $day (last run: ${last:-never})."
@@ -112,12 +121,16 @@ jobs:
           JOB_PASSWORD: ${{ secrets.JOB_PASSWORD }}
           LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days }}
           STEPSTONE_FILE: data/stepstone.json
+          CUSTOM_QUERIES: ${{ github.event.inputs.queries }}
+          CUSTOM_CITIES: ${{ github.event.inputs.cities }}
+          CUSTOM_RADIUS: ${{ github.event.inputs.radius_km }}
           JOB_REQUIRE_ENCRYPTION: "1"   # refuse to run (and publish plaintext) if the login secrets are missing
         run: |
           flags=""
           if [ "${{ github.event.inputs.no_ai }}" = "true" ]; then flags="--no-ai"; fi
           python -m hunter run $flags
-          echo "${{ steps.guard.outputs.day }}" > data/last_run.txt
+          # a custom search from the dashboard does not use up the regular 6-hour slot
+          if [ -z "$CUSTOM_QUERIES" ]; then echo "${{ steps.guard.outputs.day }}" > data/last_run.txt; fi
 
       - name: Commit data
         if: steps.guard.outputs.go == 'true' && always()

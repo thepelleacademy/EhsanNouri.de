@@ -140,3 +140,15 @@ h1 { margin: 0; font-size: 1.35rem; letter-spacing: .02em; }
 @media (prefers-reduced-motion: no-preference) {
   .card { transition: border-color .2s, box-shadow .2s; }
 }
+
+/* custom search panel */
+.search-panel { display: grid; grid-template-columns: 1fr; }
+.search-panel summary { grid-column: 1 / -1; cursor: pointer; color: var(--cyan); font-weight: 600; }
+.search-panel .hint { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .85rem; }
+.search-panel textarea, .search-panel input[type="number"], .search-panel input[type="password"] {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font: inherit; width: 100%;
+}
+.search-panel textarea { grid-column: 1 / -1; resize: vertical; }
+.search-panel textarea:focus, .search-panel input:focus { outline: none; border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+@media (max-width: 760px) { .search-panel { grid-template-columns: 1fr; } }

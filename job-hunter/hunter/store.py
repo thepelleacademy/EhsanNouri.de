@@ -7,7 +7,7 @@ import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import secure
+from . import geo, secure
 from .models import Job
 from .textutils import excerpt
 
@@ -70,12 +70,13 @@ def export_site(state: State, path: Path, min_score: int, now: datetime | None =
     now = now or datetime.now(timezone.utc)
     rows = []
     for job in state.jobs.values():
-        if job.final_score < min_score:
+        if job.final_score < min_score or geo.is_foreign(job.location, job.country):
             continue
         rows.append({
             "id": job.id, "title": job.title, "company": job.company, "location": job.location,
             "url": job.url, "source": job.source, "posted_at": job.posted_at, "first_seen": job.first_seen,
             "remote": job.remote, "employment_type": job.employment_type, "flags": job.flags,
+            "region": job.region or geo.guess_state(job.location),
             "score": job.final_score, "rule_score": job.rule_score, "ai_score": job.ai_score,
             "reason": job.ai_reason, "reason_fa": job.ai_reason_fa, "german": job.ai_german,
             "company_size": job.ai_company_size, "company_age": job.ai_company_age,

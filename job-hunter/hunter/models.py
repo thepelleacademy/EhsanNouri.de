@@ -5,9 +5,14 @@ import re
 from dataclasses import asdict, dataclass, field
 
 
+_GENDER_RE = re.compile(r"\(?\b[mwfdx]\s*/\s*[mwfdx](\s*/\s*[mwfdx])?\b\)?|\(all genders?\)|\(gn\)|\*in\b|/in\b|/r\b")
+
+
 def norm(value: str) -> str:
-    """lowercase + collapse non-alphanumerics (unicode-safe) for dedupe keys."""
-    return re.sub(r"[^\w]+", " ", (value or "").lower()).strip()
+    """lowercase + drop gender tags like (m/w/d) + collapse non-alphanumerics, for dedupe keys:
+    the same ad re-posted or listed on two boards must count as one job."""
+    value = _GENDER_RE.sub(" ", (value or "").lower())
+    return re.sub(r"[^\w]+", " ", value).strip()
 
 
 @dataclass
@@ -22,6 +27,8 @@ class Job:
     posted_at: str = ""          # ISO date YYYY-MM-DD (best effort)
     remote: bool = False
     employment_type: str = ""
+    region: str = ""             # Bundesland
+    country: str = ""
 
     # computed by the pipeline
     first_seen: str = ""

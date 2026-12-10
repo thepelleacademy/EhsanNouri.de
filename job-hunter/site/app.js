@@ -10,8 +10,12 @@
   const MAX_CARDS = 500;         // render at most this many cards (thousands of DOM nodes make the page slow)            // "New" filter window
   const STORAGE_KEY = "jobhunter.v1";   // saved/hidden marks (per browser, never contains credentials)
   const STORAGE_LANG = "jobhunter.lang";
-  const STORAGE_FILTERS = "jobhunter.filters";   // last used filters (this browser only)
-  const FILTER_IDS = ["q", "minScore", "source", "sort", "fLoc", "fExclude", "fAge", "fNew", "fEnglish", "fSmall",
+  const STORAGE_FILTERS = "jobhunter.filters";
+  const STORAGE_SEEN = "jobhunter.seen";
+  const STORAGE_TOKEN = "jobhunter.ghToken";     // fine-grained GitHub token (Actions: write on this repo only)
+  const GH_API = "https://api.github.com/repos/thepelleacademy/EhsanNouri.de/actions";
+  const WORKFLOW = "job-hunter.yml";         // job ids already shown in an earlier visit (this browser only)   // last used filters (this browser only)
+  const FILTER_IDS = ["q", "minScore", "source", "sort", "fLoc", "fExclude", "fState", "fAge", "fUnseen", "fNew", "fEnglish", "fSmall",
     "fRemote", "fResearch", "fNoGerman", "fNoStaffing", "fNoBig", "fBavaria", "fSaved", "fHidden"];
   const BAVARIA = ["bayern", "bavaria", "münchen", "munich", "nürnberg", "nuremberg", "augsburg", "regensburg",
     "ingolstadt", "würzburg", "fürth", "erlangen", "bamberg", "bayreuth", "landshut", "passau", "deggendorf",
@@ -28,7 +32,15 @@
       exclPh: "Hide words in title", ageAny: "Any date", age1: "Last 24 h", age3: "Last 3 days",
       age7: "Last 7 days", age14: "Last 14 days", age30: "Last 30 days", reset: "Reset filters",
       fNoGerman: "No fluent German required", fNoStaffing: "Hide staffing agencies", fNoBig: "Hide large companies",
-      fBavaria: "Bavaria only", fResearch: "Research / university", research: "Research", capped: "showing the first {n}, narrow the filters",
+      fBavaria: "Bavaria only", fUnseen: "Only new since my last visit", allStates: "All states",
+      newTag: "NEW", sTitle: "New search (keywords + cities)",
+      sHint: "Searches the Arbeitsagentur for these keywords now. Results join the list in about 5–10 minutes.",
+      sQueriesPh: "Keywords, comma separated (e.g. Qualitätsingenieur, Konstrukteur Medizintechnik)",
+      sCitiesPh: "Cities, comma separated (empty = all of Germany)", sRadius: "Radius km",
+      sTokenPh: "GitHub token (once, stays in this browser)", sGo: "Start search",
+      sNeed: "Enter at least one keyword and the GitHub token.", sStarted: "Search started — waiting for GitHub…",
+      sRunning: "Searching… ({m} min)", sDone: "Done — new results loaded.", sFail: "The search failed on GitHub ({s}).",
+      sErr: "GitHub refused the request ({s}). Check the token.", fResearch: "Research / university", research: "Research", capped: "showing the first {n}, narrow the filters",
       lastRun: "Last run", all: "All sources", open: "Open ad", save: "Save", saved: "Saved", applied: "Applied", hide: "Hide",
       jobs: "jobs shown", total: "total in DB", fresh: "new in 3 days", strong: "strong (≥ 75)", at: "at",
       english: "English", startup: "Startup", remote: "Remote", bavaria: "Bavaria", german_required: "German required",
@@ -48,7 +60,15 @@
       exclPh: "کلمه‌های حذف از عنوان", ageAny: "همه‌ی تاریخ‌ها", age1: "۲۴ ساعت اخیر",
       age3: "۳ روز اخیر", age7: "۷ روز اخیر", age14: "۱۴ روز اخیر", age30: "۳۰ روز اخیر", reset: "پاک کردن فیلترها",
       fNoGerman: "بدون نیاز به آلمانی روان", fNoStaffing: "بدون شرکت‌های کاریابی", fNoBig: "بدون شرکت‌های بزرگ",
-      fBavaria: "فقط بایرن", fResearch: "پژوهشی / دانشگاه", research: "پژوهشی", capped: "فقط {n} تای اول نشان داده می‌شود، فیلترها را دقیق‌تر کن",
+      fBavaria: "فقط بایرن", fUnseen: "فقط آگهی‌های جدید از بازدید قبلی", allStates: "همه‌ی ایالت‌ها",
+      newTag: "جدید", sTitle: "جست‌وجوی تازه (کلیدواژه + شهر)",
+      sHint: "همین حالا Arbeitsagentur را با این کلیدواژه‌ها می‌گردد. نتیجه حدود ۵ تا ۱۰ دقیقه بعد به لیست اضافه می‌شود.",
+      sQueriesPh: "کلیدواژه‌ها، با ویرگول (مثلاً Qualitätsingenieur, Konstrukteur Medizintechnik)",
+      sCitiesPh: "شهرها، با ویرگول (خالی = کل آلمان)", sRadius: "شعاع (کیلومتر)",
+      sTokenPh: "توکن GitHub (یک بار؛ فقط در همین مرورگر می‌ماند)", sGo: "شروع جست‌وجو",
+      sNeed: "حداقل یک کلیدواژه و توکن GitHub را وارد کن.", sStarted: "جست‌وجو شروع شد، منتظر GitHub…",
+      sRunning: "در حال جست‌وجو… ({m} دقیقه)", sDone: "تمام شد؛ نتیجه‌های جدید بارگذاری شد.",
+      sFail: "جست‌وجو در GitHub خطا داد ({s}).", sErr: "GitHub درخواست را رد کرد ({s}). توکن را چک کن.", fResearch: "پژوهشی / دانشگاه", research: "پژوهشی", capped: "فقط {n} تای اول نشان داده می‌شود، فیلترها را دقیق‌تر کن",
       lastRun: "آخرین اجرا", all: "همه‌ی منابع", open: "باز کردن آگهی", save: "ذخیره", saved: "ذخیره شد", applied: "اقدام کردم", hide: "مخفی",
       jobs: "آگهی نمایش‌داده‌شده", total: "کل در پایگاه", fresh: "جدید در ۳ روز", strong: "قوی (≥ ۷۵)", at: "ساعت",
       english: "انگلیسی", startup: "استارتاپ", remote: "ریموت", bavaria: "بایرن", german_required: "آلمانی لازم است",
@@ -65,6 +85,7 @@
   let lang = safeGet(STORAGE_LANG) || ((navigator.language || "").toLowerCase().startsWith("fa") ? "fa" : "en");
   let data = { jobs: [], generated_at: "" };   // lives in memory only; never persisted
   let marks = loadMarks();
+  let creds = null;   // username/password kept in memory only (to decrypt new data after a search), never stored
 
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
@@ -97,6 +118,8 @@
     document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
     document.querySelectorAll("[data-i18n-ph]").forEach((n) => { n.placeholder = t(n.dataset.i18nPh); });
     buildSourceOptions();
+    buildStateOptions();
+    $("fUnseenLabel").textContent = t("fUnseen") + " (" + data.jobs.filter((j) => j.isNew).length + ")";
     render();
   }
 
@@ -112,6 +135,26 @@
   const isBavaria = (j) => j.flags.includes("bavaria") || BAVARIA.some((c) => (j.location || "").toLowerCase().includes(c));
   const needsGerman = (j) => j.flags.includes("german_required") || j.german === "fluent";
 
+  function buildStateOptions() {
+    const sel = $("fState"), cur = sel.value || sel.dataset.want || "";
+    sel.textContent = "";
+    const all = el("option", "", t("allStates")); all.value = ""; sel.appendChild(all);
+    [...new Set(data.jobs.map((j) => j.region).filter(Boolean))].sort().forEach((s) => {
+      const n = data.jobs.filter((j) => j.region === s).length;
+      const o = el("option", "", s + " (" + n + ")"); o.value = s; sel.appendChild(o);
+    });
+    sel.value = cur;
+  }
+
+  /* Jobs shown in an earlier visit are remembered, so "only new" hides them next time. */
+  function markSeen() {
+    let prev = [];
+    try { prev = JSON.parse(safeGet(STORAGE_SEEN) || "[]"); } catch (e) { prev = []; }
+    const seen = new Set(prev);
+    data.jobs.forEach((j) => { j.isNew = !seen.has(j.id); });
+    safeSet(STORAGE_SEEN, JSON.stringify(data.jobs.map((j) => j.id)));
+  }
+
   function filtered() {
     const q = $("q").value.trim().toLowerCase();
     const min = +$("minScore").value;
@@ -125,6 +168,8 @@
       if (src && j.source !== src) return false;
       if (q && !q.split(/\s+/).every((w) => (title + " " + j.company + " " + loc).toLowerCase().includes(w))) return false;
       if (locs.length && !locs.some((l) => loc.includes(l))) return false;
+      if ($("fState").value && j.region !== $("fState").value) return false;
+      if ($("fUnseen").checked && !j.isNew) return false;
       if (excl.length && excl.some((w) => title.includes(w))) return false;
       if (maxAge && daysAgo(j.posted_at || j.first_seen) > maxAge) return false;
       if ($("fResearch").checked && !j.flags.includes("research")) return false;
@@ -163,9 +208,10 @@
     const body = el("div");
     const h = el("h2"); const a = el("a", "", j.title); a.href = safeUrl(j.url); a.target = "_blank"; a.rel = "noopener noreferrer";
     h.appendChild(a); body.appendChild(h);
-    body.appendChild(el("div", "meta", [j.company || "?", j.location || "?", j.source, j.first_seen].filter(Boolean).join(" · ")));
+    body.appendChild(el("div", "meta", [j.company || "?", [j.location || "?", j.region].filter(Boolean).join(", "), j.source, j.posted_at || j.first_seen].filter(Boolean).join(" · ")));
 
     const tags = el("div", "tags");
+    if (j.isNew) tags.appendChild(el("span", "tag good", t("newTag")));
     j.flags.forEach((f) => { const tg = tagFor(f); if (tg) tags.appendChild(tg); });
     [j.company_size, j.company_age].forEach((v) => { if (v && t(v)) tags.appendChild(el("span", "tag info", "≈ " + t(v))); });
     (j.red_flags || []).forEach((r) => tags.appendChild(el("span", "tag warn", r)));
@@ -234,6 +280,7 @@
 
   function showLogin() {
     data = { jobs: [], generated_at: "" };
+    creds = null;
     $("app").hidden = true;
     $("login").hidden = false;
     $("lPass").value = "";
@@ -254,6 +301,8 @@
       $("loginErr").hidden = true;
       try {
         data = await unlock(user, pass);
+        creds = [user, pass];
+        markSeen();
         $("lPass").value = "";
         showApp();
       } catch (err) {
@@ -278,19 +327,64 @@
     try { f = JSON.parse(safeGet(STORAGE_FILTERS) || "{}"); } catch (e) { f = {}; }
     FILTER_IDS.forEach((id) => {
       if (!(id in f) || id === "source") return;     // source options are built after login
+      if (id === "fState") { $(id).dataset.want = f[id]; return; }
       const n = $(id);
       if (n.type === "checkbox") n.checked = !!f[id]; else n.value = f[id];
     });
     $("minScoreOut").textContent = $("minScore").value;
   }
 
+  /* ---- custom search: starts the GitHub workflow with the typed keywords, then reloads the data ---- */
+  const ghHeaders = (token) => ({ Authorization: "Bearer " + token, Accept: "application/vnd.github+json" });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function sStatus(text) { $("sStatus").textContent = text; }
+
+  async function startSearch() {
+    const queries = $("sQueries").value.trim(), token = $("sToken").value.trim() || safeGet(STORAGE_TOKEN) || "";
+    if (!queries || !token) { sStatus(t("sNeed")); return; }
+    safeSet(STORAGE_TOKEN, token);
+    $("sToken").value = "";
+    $("sGo").disabled = true;
+    const started = new Date(Date.now() - 60000).toISOString();
+    try {
+      const r = await fetch(GH_API + "/workflows/" + WORKFLOW + "/dispatches", {
+        method: "POST", headers: ghHeaders(token),
+        body: JSON.stringify({ ref: "main", inputs: { queries: queries, cities: $("sCities").value.trim(),
+          radius_km: String($("sRadius").value || 50), lookback_days: "30" } }),
+      });
+      if (r.status !== 204) { sStatus(t("sErr").replace("{s}", r.status)); return; }
+      sStatus(t("sStarted"));
+      const t0 = Date.now();
+      let run = null;
+      while (Date.now() - t0 < 40 * 60000) {
+        await sleep(20000);
+        const q = await fetch(GH_API + "/workflows/" + WORKFLOW + "/runs?event=workflow_dispatch&per_page=5&created=>=" +
+          encodeURIComponent(started), { headers: ghHeaders(token) });
+        if (!q.ok) continue;
+        run = ((await q.json()).workflow_runs || [])[0];
+        if (!run) continue;
+        sStatus(t("sRunning").replace("{m}", Math.round((Date.now() - t0) / 60000)));
+        if (run.status === "completed") break;
+      }
+      if (!run || run.conclusion !== "success") { sStatus(t("sFail").replace("{s}", run ? run.conclusion : "timeout")); return; }
+      await sleep(5000);
+      if (creds) { data = await unlock(creds[0], creds[1]); markSeen(); applyLang(); }
+      sStatus(t("sDone"));
+    } catch (e) {
+      sStatus(t("sErr").replace("{s}", e.message || e));
+    } finally {
+      $("sGo").disabled = false;
+    }
+  }
+
   function init() {
+    $("sGo").addEventListener("click", startSearch);
     loadFilters();
     FILTER_IDS.forEach((id) =>
       $(id).addEventListener("input", () => { $("minScoreOut").textContent = $("minScore").value; saveFilters(); render(); }));
     $("fReset").addEventListener("click", () => {
       FILTER_IDS.forEach((id) => { const n = $(id); if (n.type === "checkbox") n.checked = false; else n.value = n.defaultValue || ""; });
-      $("minScore").value = "30"; $("sort").value = "score"; $("fAge").value = "0"; $("source").value = "";
+      $("fUnseen").checked = true; $("minScore").value = "30"; $("sort").value = "score"; $("fAge").value = "0"; $("source").value = ""; $("fState").value = "";
       $("minScoreOut").textContent = "30"; saveFilters(); render();
     });
     $("langBtn").addEventListener("click", () => { lang = lang === "fa" ? "en" : "fa"; safeSet(STORAGE_LANG, lang); applyLang(); });
