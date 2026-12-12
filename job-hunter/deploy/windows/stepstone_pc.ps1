@@ -18,7 +18,7 @@ $jh = Join-Path $repo 'job-hunter'
 $localDir = Join-Path $jh '.local'
 New-Item -ItemType Directory -Force -Path $localDir | Out-Null
 $log = Join-Path $localDir 'stepstone.log'
-function Log($msg) { "$(Get-Date -Format s)  $msg" | Tee-Object -FilePath $log -Append }
+function Log($msg) { $line = "$(Get-Date -Format s)  $msg"; Write-Output $line; Add-Content -Path $log -Value $line -Encoding UTF8 }
 
 # --- login (only these two keys are read from the .env file) ---
 foreach ($k in 'JOB_USERNAME', 'JOB_PASSWORD') {
