@@ -65,7 +65,7 @@ class State:
 
 
 def export_site(state: State, path: Path, min_score: int, now: datetime | None = None,
-                creds: tuple[str, str] | None = None) -> int:
+                creds: tuple[str, str] | None = None, ajs=None) -> int:
     """Public-facing JSON for job.ehsannouri.de: trimmed fields only (no profile, no full descriptions)."""
     now = now or datetime.now(timezone.utc)
     rows = []
@@ -82,6 +82,9 @@ def export_site(state: State, path: Path, min_score: int, now: datetime | None =
             "company_size": job.ai_company_size, "company_age": job.ai_company_age,
             "red_flags": job.ai_red_flags, "excerpt": excerpt(job.description, 500),
         })
+        info = ajs.get(job) if ajs is not None else None
+        if info:   # AI Job Search: tracker status and /rank verdict for this job
+            rows[-1]["ajs"] = info
     rows.sort(key=lambda r: (r["first_seen"], r["score"]), reverse=True)
     payload = {"generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "count": len(rows), "jobs": rows}
     if creds:

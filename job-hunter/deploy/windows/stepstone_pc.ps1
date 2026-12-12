@@ -1,8 +1,10 @@
-# Daily StepStone search on Ehsan's own PC (StepStone blocks GitHub's and Hetzner's servers).
+# Daily PC sync for Job Hunter: the StepStone search (StepStone blocks GitHub's and Hetzner's servers)
+# and the AI Job Search read-back (tracker status + /rank verdicts).
 #
 # 1. pulls the latest code, 2. searches StepStone slowly (settings: job-hunter/profile.yaml -> stepstone,
 # stops on the first refusal), 3. writes job-hunter/data/stepstone.enc.json ENCRYPTED with the dashboard
-# login, 4. commits and pushes only that file. The next GitHub run (every 6 h) scores it with the rest.
+# login, 4. exports AI Job Search decisions to data/ajs_status.enc.json, 5. commits and pushes only
+# those two files. The next GitHub run (every 6 h) scores it with the rest.
 #
 # Login: JOB_USERNAME / JOB_PASSWORD from the environment, or from the .env file of the AI Job Search
 # folder (one place for the secret). Installed as a scheduled task by install_task.ps1.
@@ -16,7 +18,7 @@ $jh = Join-Path $repo 'job-hunter'
 $localDir = Join-Path $jh '.local'
 New-Item -ItemType Directory -Force -Path $localDir | Out-Null
 $log = Join-Path $localDir 'stepstone.log'
-function Log($msg) { "$(Get-Date -Format s)  $msg" | Tee-Object -FilePath $log -Append }
+function Log($msg) { $line = "$(Get-Date -Format s)  $msg"; Write-Output $line; Add-Content -Path $log -Value $line -Encoding UTF8 }
 
 # --- login (only these two keys are read from the .env file) ---
 foreach ($k in 'JOB_USERNAME', 'JOB_PASSWORD') {
@@ -42,22 +44,31 @@ if (-not (Test-Path $py)) {
 }
 & $py -m pip install -q -r (Join-Path $jh 'requirements.txt') 2>&1 | ForEach-Object { Log "pip: $_" }
 
-# --- search ---
+# --- 1) StepStone search ---
 Set-Location $jh
 & $py -m hunter stepstone --out data/stepstone.enc.json --days $Days 2>&1 | ForEach-Object { Log $_ }
-$code = $LASTEXITCODE
-if ($code -ne 0) {
-    Log "StepStone search ended with code $code (no jobs, refused, or missing login) - not committing"
-    exit $code
-}
+$stepCode = $LASTEXITCODE
+if ($stepCode -ne 0) { Log "StepStone search ended with code $stepCode (no jobs, refused, or missing login)" }
+$files = @()
+if ($stepCode -eq 0) { $files += 'job-hunter/data/stepstone.enc.json' }
 
-# --- commit + push only the result file ---
+# --- 2) AI Job Search read-back: tracker status + /rank verdicts (only if that folder exists) ---
+$ajs = Join-Path (Split-Path $EnvFile -Parent) 'tools\export_to_job_hunter.py'
+if (Test-Path $ajs) {
+    python $ajs --out (Join-Path $jh 'data\ajs_status.enc.json') 2>&1 | ForEach-Object { Log "ajs: $_" }
+    if ($LASTEXITCODE -eq 0) { $files += 'job-hunter/data/ajs_status.enc.json' }
+} else { Log "AI Job Search not found next to $EnvFile - skipping the status export" }
+
+if (-not $files) { Log 'nothing to commit'; exit 1 }
+
+# --- 3) commit + push only these result files ---
 Set-Location $repo
-git add job-hunter/data/stepstone.enc.json
+git add -- $files
 git diff --cached --quiet
 if ($LASTEXITCODE -eq 0) { Log 'no change to commit'; exit 0 }
-git commit -q -m "data: StepStone from PC $(Get-Date -Format yyyy-MM-dd)" -- job-hunter/data/stepstone.enc.json
+$msg = 'data: PC sync ' + (Get-Date -Format yyyy-MM-dd)
+git commit -q -m $msg -- $files
 git pull --rebase -q 2>&1 | ForEach-Object { Log "git: $_" }
 git push -q 2>&1 | ForEach-Object { Log "git: $_" }
 if ($LASTEXITCODE -ne 0) { Log 'push failed - will retry on the next run'; exit 4 }
-Log 'pushed data/stepstone.enc.json'
+Log ("pushed " + ($files -join ', '))
