@@ -6,7 +6,7 @@ from datetime import date
 
 import httpx
 
-from . import ai, geo, notify
+from . import ai, ajs, geo, notify
 from .sources.arbeitsagentur import custom_search
 from .config import SITE_DATA_PATH, Env
 from .models import Job
@@ -138,10 +138,12 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
         state.runs.append(summary)
         state.prune(int(cfg["keep_days"]), today)
         state.save()
-        published = export_site(state, SITE_DATA_PATH, int(cfg["min_publish_score"]), creds=env.creds)
+        handled = ajs.load(creds=env.creds, log=log)   # AI Job Search tracker + /rank (empty if no file)
+        published = export_site(state, SITE_DATA_PATH, int(cfg["min_publish_score"]), creds=env.creds, ajs=handled)
         summary["published_total"] = published
         if not no_notify and env.telegram_token and env.telegram_chat_id:
-            msgs = notify.build_messages(kept, len(kept), int(cfg["notify_min_score"]), int(cfg["notify_max_items"]),
+            alert = [j for j in kept if not handled.handled(j)]   # never alert about a job already handled
+            msgs = notify.build_messages(alert, len(kept), int(cfg["notify_min_score"]), int(cfg["notify_max_items"]),
                                          site_url, budget.spent, errors, bool(cfg["notify_even_if_empty"]))
             summary["telegram_sent"] = notify.send_telegram(client, env.telegram_token, env.telegram_chat_id, msgs, log)
     if own_client:

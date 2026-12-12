@@ -108,6 +108,7 @@ jobs:
           JOB_USERNAME: ${{ secrets.JOB_USERNAME }}
           JOB_PASSWORD: ${{ secrets.JOB_PASSWORD }}
           LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days }}
+          AJS_STATUS_FILE: data/ajs_status.enc.json   # AI Job Search tracker + /rank, pushed by the PC task
           STEPSTONE_FILE: data/stepstone.enc.json   # committed daily by Ehsan's PC (deploy/windows/)
           CUSTOM_QUERIES: ${{ github.event.inputs.queries }}
           CUSTOM_CITIES: ${{ github.event.inputs.cities }}

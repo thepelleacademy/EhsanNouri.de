@@ -191,6 +191,9 @@
         : (a, b) => b.score - a.score);
   }
 
+  const AJS_HANDLED = ["drafted", "applied", "interview", "offer", "hired", "rejected", "no_response", "offer_declined", "withdrawn", "skipped", "expired"];
+  const AJS_BAD = ["rejected", "no_response", "offer_declined", "withdrawn", "skipped", "expired"];
+
   function tagFor(flag) {
     const good = ["english", "startup", "remote", "bavaria", "research"], bad = ["german_required", "big_company", "staffing"];
     const label = t(flag);
@@ -200,7 +203,8 @@
 
   function card(j) {
     const m = marks[j.id] || {};
-    const c = el("article", "card" + (j.score >= HOT_SCORE ? " hot" : "") + (m.hidden || m.applied ? " dim" : ""));
+    const ajsDone = j.ajs && AJS_HANDLED.includes(j.ajs.status);   // handled in AI Job Search (tracker)
+    const c = el("article", "card" + (j.score >= HOT_SCORE ? " hot" : "") + (m.hidden || m.applied || ajsDone ? " dim" : ""));
     const s = el("div", "score"); s.dataset.v = String(j.score); s.style.setProperty("--p", String(j.score));
     s.style.setProperty("--c", j.score >= HOT_SCORE ? "var(--red)" : j.score >= 60 ? "var(--cyan)" : "var(--blue)");
     c.appendChild(s);
@@ -215,6 +219,13 @@
     j.flags.forEach((f) => { const tg = tagFor(f); if (tg) tags.appendChild(tg); });
     [j.company_size, j.company_age].forEach((v) => { if (v && t(v)) tags.appendChild(el("span", "tag info", "≈ " + t(v))); });
     (j.red_flags || []).forEach((r) => tags.appendChild(el("span", "tag warn", r)));
+    if (j.ajs) {   // AI Job Search: tracker status + /rank verdict (pushed daily from the PC)
+      const st = j.ajs.status;
+      if (st && !["new", "ranked"].includes(st))
+        tags.appendChild(el("span", "tag " + (AJS_BAD.includes(st) ? "bad" : "good"), "AJS: " + st.replace(/_/g, " ")));
+      if (j.ajs.rank_score != null)
+        tags.appendChild(el("span", "tag info", "/rank " + j.ajs.rank_score + (j.ajs.rank_verdict ? " · " + j.ajs.rank_verdict : "")));
+    }
     if (tags.childNodes.length) body.appendChild(tags);
 
     const reason = lang === "fa" ? (j.reason_fa || j.reason) : (j.reason || j.reason_fa);
