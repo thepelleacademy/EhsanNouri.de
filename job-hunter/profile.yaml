@@ -83,6 +83,24 @@ stepstone:                          # StepStone.de (جانشین اسکریپر 
     - "Messtechnik Ingenieur"
     - "R&D Engineer"
 
+linkedin:                           # LinkedIn (صفحه‌های عمومی آگهی، بدون ورود) — فقط از کامپیوتر خودت، روزی یک بار و کم
+  enabled: true                     # قوانین LinkedIn دسترسی خودکار را منع می‌کند: فقط استفاده‌ی شخصی و کم‌حجم
+  max_age_hours: 36
+  max_pages: 2                      # هر صفحه ۱۰ آگهی
+  delay_seconds: 4
+  locations:
+    - "Germany"
+    - "Bavaria, Germany"
+  queries:
+    - "Mechanical Design Engineer"
+    - "Konstrukteur"
+    - "Mechatronics Engineer"
+    - "R&D Engineer mechanical"
+    - "Test Engineer"
+    - "Additive Manufacturing"
+    - "Entwicklungsingenieur"
+    - "Werkstudent Maschinenbau"
+
 queries:
   de:
     - "Konstrukteur Maschinenbau"
@@ -228,15 +246,13 @@ skill_keywords:                     # هر مورد در متن آگهی +امت
   - schock
   - mil-std
 
-exclude_title_patterns:             # اگر در عنوان باشد، کاملاً حذف
+exclude_title_patterns:             # اگر در عنوان باشد، کاملاً حذف (Werkstudent عمداً حذف نمی‌شود: تا فارغ‌التحصیلی مناسب است)
   - "ausbildung"
   - "azubi"
   - "duales studium"
   - "praktikum"
   - "praktikant"
   - "intern\\b"
-  - "werkstudent"
-  - "working student"
   - "pflege"
   - "verkäufer"
   - "fahrer"

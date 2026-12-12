@@ -1,5 +1,6 @@
 # Daily PC sync for Job Hunter: the StepStone search (StepStone blocks GitHub's and Hetzner's servers)
-# and the AI Job Search read-back (tracker status + /rank verdicts).
+# LinkedIn (public job pages, small volume) and the AI Job Search read-back (tracker status, /rank
+# verdicts and job-alert emails from XING / Indeed).
 #
 # 1. pulls the latest code, 2. searches StepStone slowly (settings: job-hunter/profile.yaml -> stepstone,
 # stops on the first refusal), 3. writes job-hunter/data/stepstone.enc.json ENCRYPTED with the dashboard
@@ -51,6 +52,11 @@ $stepCode = $LASTEXITCODE
 if ($stepCode -ne 0) { Log "StepStone search ended with code $stepCode (no jobs, refused, or missing login)" }
 $files = @()
 if ($stepCode -eq 0) { $files += 'job-hunter/data/stepstone.enc.json' }
+
+# --- 1b) LinkedIn public job pages (small volume; profile.yaml -> linkedin) ---
+& $py -m hunter linkedin --out data/linkedin.enc.json --days $Days 2>&1 | ForEach-Object { Log $_ }
+if ($LASTEXITCODE -eq 0) { $files += 'job-hunter/data/linkedin.enc.json' }
+else { Log "LinkedIn search ended with code $LASTEXITCODE (no jobs, refused, or missing login)" }
 
 # --- 2) AI Job Search read-back: tracker status + /rank verdicts (only if that folder exists) ---
 $ajs = Join-Path (Split-Path $EnvFile -Parent) 'tools\export_to_job_hunter.py'

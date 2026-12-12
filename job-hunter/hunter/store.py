@@ -65,7 +65,7 @@ class State:
 
 
 def export_site(state: State, path: Path, min_score: int, now: datetime | None = None,
-                creds: tuple[str, str] | None = None, ajs=None) -> int:
+                creds: tuple[str, str] | None = None, ajs=None, meta: dict | None = None) -> int:
     """Public-facing JSON for job.ehsannouri.de: trimmed fields only (no profile, no full descriptions)."""
     now = now or datetime.now(timezone.utc)
     rows = []
@@ -87,6 +87,8 @@ def export_site(state: State, path: Path, min_score: int, now: datetime | None =
             rows[-1]["ajs"] = info
     rows.sort(key=lambda r: (r["first_seen"], r["score"]), reverse=True)
     payload = {"generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "count": len(rows), "jobs": rows}
+    if meta:
+        payload["search"] = meta
     if creds:
         payload = secure.encrypt_json(payload, *creds)
         path = path.with_name("jobs.enc.json")

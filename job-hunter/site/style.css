@@ -152,3 +152,18 @@ h1 { margin: 0; font-size: 1.35rem; letter-spacing: .02em; }
 .search-panel textarea { grid-column: 1 / -1; resize: vertical; }
 .search-panel textarea:focus, .search-panel input:focus { outline: none; border-color: var(--cyan); box-shadow: var(--glow-cyan); }
 @media (max-width: 760px) { .search-panel { grid-template-columns: 1fr; } }
+
+/* apply button: glows when filters changed but are not applied yet */
+#fApply.pending { box-shadow: 0 0 0 2px var(--red), var(--glow-cyan); }
+.empty button { margin-top: 10px; }
+/* search settings panel */
+.kgrid { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.kbox { border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 6px 10px; font-size: .85rem; }
+.kbox b { color: var(--cyan); margin-inline-end: 6px; }
+.kbox.off { opacity: .6; }
+.kbox.bad b { color: var(--red); }
+.klist { grid-column: 1 / -1; margin: 6px 0; }
+.klist h3 { font-size: .9rem; margin: 6px 0; color: var(--muted); font-weight: 600; }
+.klist .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.field.wide { grid-column: 1 / -1; display: grid; gap: 4px; }
+.field.wide textarea, .field.wide input { width: 100%; }
