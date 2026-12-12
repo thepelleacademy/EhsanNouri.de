@@ -6,19 +6,23 @@ result page gives title, company, city, date and a text snippet. Kept deliberate
 (few keywords, few pages, a pause between requests, once a day) and it stops on the first refusal.
 Settings: profile.yaml → stepstone.
 
-StepStone does not answer requests from GitHub's servers, so the live search runs on Ehsan's own server
-(`python -m hunter stepstone --out FILE`, daily cron, see deploy/setup-stepstone.sh). The GitHub workflow
-copies that file over SSH and sets STEPSTONE_FILE; this source then just reads it."""
+StepStone answers neither GitHub's servers nor the Hetzner server, so the live search runs once a day on
+Ehsan's own PC (`python -m hunter stepstone --out data/stepstone.enc.json`, Windows Task Scheduler, see
+deploy/windows/). The PC commits that file encrypted (same login as the dashboard) and the GitHub workflow
+sets STEPSTONE_FILE to it; this source then just reads it. A file older than `stepstone.max_age_hours`
+is ignored, so a PC that was off for days never re-feeds stale results."""
 from __future__ import annotations
 
 import json
 import os
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 
+from .. import secure
 from ..models import Job
 from ..textutils import strip_html
 from .base import Source
@@ -90,21 +94,36 @@ class StepstoneSource(Source):
             return []
         file = os.environ.get("STEPSTONE_FILE", "").strip()
         if file:
-            return self.load_file(Path(file), log)
+            return self.load_file(Path(file), log, max_age_hours=float(cfg.get("max_age_hours", 36)))
         return self.fetch_live(client, cfg, lookback_days, log)
 
     @staticmethod
-    def load_file(path: Path, log=print) -> list[Job]:
+    def load_file(path: Path, log=print, max_age_hours: float = 36) -> list[Job]:
         if not path.exists():
-            log(f"[stepstone] {path} not found (server run missing?) — skipping StepStone today")
+            log(f"[stepstone] {path} not found (PC run missing?) — skipping StepStone today")
             return []
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(payload, dict) and {"salt", "iv", "data"} <= payload.keys():
+                user, pwd = os.environ.get("JOB_USERNAME", ""), os.environ.get("JOB_PASSWORD", "")
+                if not (user and pwd):
+                    log(f"[stepstone] {path} is encrypted but JOB_USERNAME/JOB_PASSWORD are not set — skipping")
+                    return []
+                payload = secure.decrypt_json(payload, user, pwd)
             jobs = [Job.from_dict(d) for d in payload.get("jobs", [])]
-        except (ValueError, TypeError) as error:
+        except (ValueError, TypeError, secure.DecryptError) as error:
             log(f"[stepstone] could not read {path}: {error}")
             return []
-        log(f"[stepstone] {len(jobs)} jobs from the server file (fetched {payload.get('fetched_at', '?')})")
+        fetched = str(payload.get("fetched_at", ""))
+        try:
+            age_h = (datetime.now(timezone.utc) - datetime.strptime(fetched, "%Y-%m-%dT%H:%M:%SZ")
+                     .replace(tzinfo=timezone.utc)).total_seconds() / 3600
+        except ValueError:
+            age_h = None
+        if age_h is not None and age_h > max_age_hours:
+            log(f"[stepstone] {path} is {age_h:.0f} h old (fetched {fetched}) — PC run missing, skipping")
+            return []
+        log(f"[stepstone] {len(jobs)} jobs from the PC file (fetched {fetched or '?'})")
         return jobs
 
     def fetch_live(self, client: httpx.Client, cfg: dict, lookback_days: int, log=print) -> list[Job]:

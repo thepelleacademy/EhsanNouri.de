@@ -3,3 +3,8 @@ dist
 .DS_Store
 *.log
 .vite
+
+# local secrets (Job Hunter login for the PC StepStone run)
+.env
+.env.*
+job-hunter/.local/
