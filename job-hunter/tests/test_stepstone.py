@@ -58,3 +58,24 @@ def test_research_positions_get_flag_and_bonus():
     off_topic = rules.evaluate(Job("s", "2", "Wissenschaftlicher Mitarbeiter Germanistik", "Uni", "Passau", "https://x",
                                    description="Literatur"))
     assert off_topic.reject
+
+
+def test_pc_file_encrypted_and_freshness(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from hunter import secure
+    from hunter.models import Job
+    from hunter.sources.stepstone import StepstoneSource
+    job = Job(source="stepstone", ref="9", title="Versuchsingenieur", company="B", location="Deggendorf", url="https://x")
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    f = tmp_path / "stepstone.enc.json"
+    f.write_text(json.dumps(secure.encrypt_json({"fetched_at": now, "jobs": [job.to_dict()]}, "u", "a-long-password!")))
+    monkeypatch.setenv("STEPSTONE_FILE", str(f))
+    quiet = dict(log=lambda *_: None)
+    monkeypatch.delenv("JOB_USERNAME", raising=False)
+    assert StepstoneSource().fetch(None, {"stepstone": {}}, 7, **quiet) == []          # no login → skipped
+    monkeypatch.setenv("JOB_USERNAME", "u")
+    monkeypatch.setenv("JOB_PASSWORD", "a-long-password!")
+    assert [j.title for j in StepstoneSource().fetch(None, {"stepstone": {}}, 7, **quiet)] == ["Versuchsingenieur"]
+    old = (datetime.now(timezone.utc) - timedelta(hours=50)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    f.write_text(json.dumps(secure.encrypt_json({"fetched_at": old, "jobs": [job.to_dict()]}, "u", "a-long-password!")))
+    assert StepstoneSource().fetch(None, {"stepstone": {"max_age_hours": 36}}, 7, **quiet) == []   # stale → skipped
