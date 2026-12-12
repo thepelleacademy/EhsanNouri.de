@@ -36,6 +36,14 @@ on:
         description: "Custom search: radius around each city in km"
         type: string
         default: "50"
+      save_queries:
+        description: "Save the keywords permanently (data/search.json) instead of a one-off search"
+        type: boolean
+        default: false
+      exclude:
+        description: "With save_queries: words to hide from titles, comma separated"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -110,6 +118,10 @@ jobs:
           LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days }}
           AJS_STATUS_FILE: data/ajs_status.enc.json   # AI Job Search tracker + /rank, pushed by the PC task
           STEPSTONE_FILE: data/stepstone.enc.json   # committed daily by Ehsan's PC (deploy/windows/)
+          LINKEDIN_FILE: data/linkedin.enc.json     # committed daily by Ehsan's PC (deploy/windows/)
+          SAVE_SEARCH: ${{ github.event.inputs.save_queries }}
+          SAVE_QUERIES: ${{ github.event.inputs.queries }}
+          SAVE_EXCLUDE: ${{ github.event.inputs.exclude }}
           CUSTOM_QUERIES: ${{ github.event.inputs.queries }}
           CUSTOM_CITIES: ${{ github.event.inputs.cities }}
           CUSTOM_RADIUS: ${{ github.event.inputs.radius_km }}
@@ -117,6 +129,8 @@ jobs:
         run: |
           flags=""
           if [ "${{ github.event.inputs.no_ai }}" = "true" ]; then flags="--no-ai"; fi
+          # "Save keywords" on the dashboard: store them for every future run, then do a normal full hunt
+          if [ "$SAVE_SEARCH" = "true" ]; then python -m hunter save-search; export CUSTOM_QUERIES=""; fi
           python -m hunter run $flags
           # a custom search from the dashboard does not use up the regular 6-hour slot
           if [ -z "$CUSTOM_QUERIES" ]; then echo "${{ steps.guard.outputs.day }}" > data/last_run.txt; fi
@@ -128,6 +142,7 @@ jobs:
           git config user.email "job-hunter-bot@users.noreply.github.com"
           git add data/state.enc.json site/data/jobs.enc.json
           if [ -f data/last_run.txt ]; then git add data/last_run.txt; fi
+          if [ -f data/search.json ]; then git add data/search.json; fi
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else

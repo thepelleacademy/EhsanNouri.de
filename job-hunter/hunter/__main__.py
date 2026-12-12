@@ -23,10 +23,23 @@ def main(argv: list[str] | None = None) -> int:
                                           " encrypted when JOB_USERNAME/JOB_PASSWORD are set)")
     st.add_argument("--out", required=True, help="output JSON file")
     st.add_argument("--days", type=int, default=7, help="how many days back")
+    li = sub.add_parser("linkedin", help="search LinkedIn's public job pages (PC only, small volume) and write"
+                                         " the jobs to an encrypted JSON file")
+    li.add_argument("--out", required=True, help="output JSON file")
+    li.add_argument("--days", type=int, default=7, help="how many days back")
+    ss = sub.add_parser("save-search", help="save the dashboard keywords (SAVE_QUERIES / SAVE_EXCLUDE) to data/search.json")
     args = parser.parse_args(argv)
 
     if args.cmd == "stepstone":
         return stepstone_to_file(args.out, args.days)
+    if args.cmd == "linkedin":
+        return linkedin_to_file(args.out, args.days)
+    if args.cmd == "save-search":
+        from .config import save_search
+        from .sources.arbeitsagentur import _split
+        saved = save_search(_split(os.environ.get("SAVE_QUERIES", "")), _split(os.environ.get("SAVE_EXCLUDE", "")))
+        print("[search] saved:", json.dumps(saved, ensure_ascii=False))
+        return 0
 
     profile = load_profile()
     env = Env.from_environ(profile["ai"]["model"])
@@ -43,36 +56,32 @@ def main(argv: list[str] | None = None) -> int:
     return 2 if summary["fetched"] == 0 else 0
 
 
-def stepstone_to_file(out: str, days: int) -> int:
+def _pc_search(name: str, out: str, days: int) -> int:
     import httpx
-    from datetime import datetime, timezone
-    from pathlib import Path
 
+    from .sources import pcfile
     from .sources.base import user_agent
-    from .sources.stepstone import StepstoneSource
 
     profile = load_profile()
-    if not (profile.get("stepstone") or {}).get("enabled", True):
-        print("[stepstone] disabled in profile.yaml — nothing to do")
+    cfg = profile.get(name) or {}
+    if not cfg.get("enabled", name == "stepstone"):
+        print(f"[{name}] disabled in profile.yaml — nothing to do")
         return 0
+    if name == "stepstone":
+        from .sources.stepstone import StepstoneSource as Src
+    else:
+        from .sources.linkedin import LinkedinSource as Src
     with httpx.Client(headers={"User-Agent": user_agent()}, follow_redirects=True) as client:
-        jobs = StepstoneSource().fetch_live(client, profile.get("stepstone") or {}, days)
-    payload = {"fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-               "jobs": [j.to_dict() for j in jobs]}
-    user, pwd = os.environ.get("JOB_USERNAME", ""), os.environ.get("JOB_PASSWORD", "")
-    if user and pwd:
-        from .secure import encrypt_json
-        payload = encrypt_json(payload, user, pwd)   # safe to commit to the public repo
-    elif out.endswith(".enc.json"):
-        print("[stepstone] JOB_USERNAME / JOB_PASSWORD are not set — refusing to write plaintext to an .enc.json file")
-        return 3
-    path = Path(out)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
-    print(f"[stepstone] wrote {len(jobs)} jobs to {path}")
-    return 0 if jobs else 1
+        jobs = Src().fetch_live(client, cfg, days)
+    return pcfile.write(out, jobs, log=lambda m: print(f"[{name}] {m}"))
+
+
+def stepstone_to_file(out: str, days: int) -> int:
+    return _pc_search("stepstone", out, days)
+
+
+def linkedin_to_file(out: str, days: int) -> int:
+    return _pc_search("linkedin", out, days)
 
 
 if __name__ == "__main__":

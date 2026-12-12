@@ -10,7 +10,7 @@
   const MAX_CARDS = 500;         // render at most this many cards (thousands of DOM nodes make the page slow)            // "New" filter window
   const STORAGE_KEY = "jobhunter.v1";   // saved/hidden marks (per browser, never contains credentials)
   const STORAGE_LANG = "jobhunter.lang";
-  const STORAGE_FILTERS = "jobhunter.filters";
+  const STORAGE_FILTERS = "jobhunter.filters.v2";   // v1 had "only new since last visit" on, which hid every job
   const STORAGE_SEEN = "jobhunter.seen";
   const STORAGE_TOKEN = "jobhunter.ghToken";     // fine-grained GitHub token (Actions: write on this repo only)
   const GH_API = "https://api.github.com/repos/thepelleacademy/EhsanNouri.de/actions";
@@ -50,6 +50,17 @@
       loginTitle: "Sign in", loginHint: "Private dashboard. Data is decrypted only in your browser.",
       username: "Username", password: "Password", unlock: "Unlock", unlocking: "Unlocking…",
       wrong: "Wrong username or password.", loadErr: "Could not load the data. Try again later.", lock: "Lock",
+      apply: "Apply filters", showAll: "Show all jobs", hiddenBy: "All {n} jobs are hidden by the filters.",
+      kTitle: "Search settings: sources and keywords", kRunInfo: "Last hunt {d}: {k} new jobs passed the filter.",
+      kEditHint: "Your own keywords are searched on every run (Arbeitsagentur, StepStone, LinkedIn) and count as relevant titles. Hidden words remove matching titles.",
+      kMine: "My keywords (comma separated)", kExclude: "Hide titles with these words", kSave: "Save keywords and search now",
+      kSaved: "Saved. The hunt runs now; new results load in about 5–10 minutes.", kNeed: "Enter the GitHub token once.",
+      kQde: "Search keywords (German)", kQen: "Search keywords (English)", kQaa: "Extra Arbeitsagentur keywords",
+      kQss: "StepStone keywords (PC)", kQli: "LinkedIn keywords (PC)", kCities: "Extra city searches",
+      kTitleKw: "A title counts as relevant if it contains", kExcl: "Titles removed", kMineList: "My saved keywords",
+      kPc: "runs from your PC", kNoData: "No source data yet: it appears after the next hunt.",
+      src_arbeitsagentur: "Arbeitsagentur", src_arbeitnow: "Arbeitnow", src_remotive: "Remotive", src_stepstone: "StepStone",
+      src_linkedin: "LinkedIn", "src_email-alerts": "XING / Indeed (email alerts)", src_adzuna: "Adzuna", src_ats: "Company career pages",
     },
     fa: {
       title: "شکارچی شغل", search: "جست‌وجو در عنوان، شرکت، شهر…", minScore: "حداقل امتیاز",
@@ -78,6 +89,17 @@
       loginTitle: "ورود", loginHint: "داشبورد خصوصی. داده‌ها فقط داخل مرورگر خودت رمزگشایی می‌شوند.",
       username: "نام کاربری", password: "رمز عبور", unlock: "ورود", unlocking: "در حال بازکردن…",
       wrong: "نام کاربری یا رمز عبور اشتباه است.", loadErr: "داده‌ها بارگذاری نشد. بعداً دوباره امتحان کن.", lock: "قفل کردن",
+      apply: "اعمال فیلترها", showAll: "نمایش همه‌ی آگهی‌ها", hiddenBy: "همه‌ی {n} آگهی با این فیلترها مخفی شده‌اند.",
+      kTitle: "تنظیمات جست‌وجو: منابع و کلیدواژه‌ها", kRunInfo: "آخرین جست‌وجو {d}: {k} آگهی جدید از فیلتر رد شد.",
+      kEditHint: "کلیدواژه‌های خودت در هر اجرا جست‌وجو می‌شوند (Arbeitsagentur، StepStone، LinkedIn) و عنوان‌های شامل آن‌ها مرتبط حساب می‌شوند. کلمه‌های حذف، عنوان‌های شامل آن‌ها را کنار می‌گذارند.",
+      kMine: "کلیدواژه‌های من (با ویرگول جدا کن)", kExclude: "عنوان‌هایی که این کلمه‌ها را دارند حذف شوند", kSave: "ذخیره‌ی کلیدواژه‌ها و جست‌وجوی فوری",
+      kSaved: "ذخیره شد. جست‌وجو همین حالا اجرا می‌شود؛ نتیجه حدود ۵ تا ۱۰ دقیقه بعد می‌آید.", kNeed: "یک بار توکن GitHub را وارد کن.",
+      kQde: "کلیدواژه‌های جست‌وجو (آلمانی)", kQen: "کلیدواژه‌های جست‌وجو (انگلیسی)", kQaa: "کلیدواژه‌های اضافه‌ی Arbeitsagentur",
+      kQss: "کلیدواژه‌های StepStone (کامپیوتر خودت)", kQli: "کلیدواژه‌های LinkedIn (کامپیوتر خودت)", kCities: "جست‌وجوی اضافه در اطراف این شهرها",
+      kTitleKw: "عنوانی مرتبط است که یکی از این‌ها را داشته باشد", kExcl: "عنوان‌های حذف‌شونده", kMineList: "کلیدواژه‌های ذخیره‌شده‌ی من",
+      kPc: "از کامپیوتر خودت اجرا می‌شود", kNoData: "هنوز اطلاعات منابع نیامده؛ بعد از اجرای بعدی نمایش داده می‌شود.",
+      src_arbeitsagentur: "Arbeitsagentur", src_arbeitnow: "Arbeitnow", src_remotive: "Remotive", src_stepstone: "StepStone",
+      src_linkedin: "LinkedIn", "src_email-alerts": "XING / Indeed (ایمیل Job Alert)", src_adzuna: "Adzuna", src_ats: "سایت کاریابی شرکت‌ها",
     },
   };
 
@@ -119,6 +141,7 @@
     document.querySelectorAll("[data-i18n-ph]").forEach((n) => { n.placeholder = t(n.dataset.i18nPh); });
     buildSourceOptions();
     buildStateOptions();
+    renderSettings();
     $("fUnseenLabel").textContent = t("fUnseen") + " (" + data.jobs.filter((j) => j.isNew).length + ")";
     render();
   }
@@ -247,6 +270,44 @@
     return c;
   }
 
+  /* ---- search settings panel: which sources ran, with which keywords ---- */
+  function chipList(title, items) {
+    const box = el("div", "klist");
+    box.appendChild(el("h3", "", title + " (" + items.length + ")"));
+    const tags = el("div", "tags");
+    items.forEach((w) => tags.appendChild(el("span", "tag info", w)));
+    box.appendChild(tags);
+    return box;
+  }
+  function renderSettings() {
+    const s = data.search, src = $("kSources"), lists = $("kLists");
+    src.textContent = ""; lists.textContent = "";
+    if (!s) { $("kRun").textContent = t("kNoData"); return; }
+    $("kRun").textContent = t("kRunInfo").replace("{d}", s.date || "?").replace("{k}", s.kept ?? "?");
+    const counts = {}; data.jobs.forEach((j) => { counts[j.source] = (counts[j.source] || 0) + 1; });
+    Object.entries(s.sources || {}).forEach(([name, n]) => {
+      const pc = name === "stepstone" || name === "linkedin" || name === "email-alerts";
+      const b = el("div", "kbox" + (n === 0 ? " off" : n < 0 ? " bad" : ""));
+      b.appendChild(el("b", "", t("src_" + name)));
+      b.appendChild(el("span", "", (n < 0 ? "error" : n) + (pc ? " · " + t("kPc") : "")));
+      src.appendChild(b);
+    });
+    const q = s.queries || {};
+    if ((s.saved || {}).queries && s.saved.queries.length) lists.appendChild(chipList(t("kMineList"), s.saved.queries));
+    lists.appendChild(chipList(t("kQde"), q.de || []));
+    lists.appendChild(chipList(t("kQen"), q.en || []));
+    lists.appendChild(chipList(t("kQaa"), q.arbeitsagentur || []));
+    lists.appendChild(chipList(t("kQss"), s.stepstone || []));
+    lists.appendChild(chipList(t("kQli"), s.linkedin || []));
+    lists.appendChild(chipList(t("kCities"), s.cities || []));
+    lists.appendChild(chipList(t("kTitleKw"), s.title_keywords || []));
+    lists.appendChild(chipList(t("kExcl"), s.exclude || []));
+    if (!$("kQueries").value && !$("kExclude").value) {
+      $("kQueries").value = ((s.saved || {}).queries || []).join(", ");
+      $("kExclude").value = ((s.saved || {}).exclude || []).join(", ");
+    }
+  }
+
   function stat(value, label) { const d = el("div", "stat"); d.appendChild(el("b", "", String(value))); d.appendChild(el("span", "", label)); return d; }
 
   function render() {
@@ -254,6 +315,9 @@
     const list = $("list"); list.textContent = "";
     rows.slice(0, MAX_CARDS).forEach((j) => list.appendChild(card(j)));
     $("empty").hidden = rows.length > 0;
+    $("emptyText").textContent = data.jobs.length ? t("hiddenBy").replace("{n}", data.jobs.length) : t("empty");
+    $("emptyReset").hidden = !data.jobs.length;
+    $("fApply").classList.remove("pending");
     $("count").textContent = rows.length + " " + t("jobs") + (rows.length > MAX_CARDS ? " · " + t("capped").replace("{n}", MAX_CARDS) : "");
     const stats = $("stats"); stats.textContent = "";
     stats.appendChild(stat(data.jobs.length, t("total")));
@@ -388,16 +452,43 @@
     }
   }
 
+  async function saveKeywords() {
+    const token = $("kToken").value.trim() || safeGet(STORAGE_TOKEN) || "";
+    if (!token) { $("kStatus").textContent = t("kNeed"); return; }
+    safeSet(STORAGE_TOKEN, token);
+    $("kToken").value = "";
+    $("kSave").disabled = true;
+    try {
+      const r = await fetch(GH_API + "/workflows/" + WORKFLOW + "/dispatches", {
+        method: "POST", headers: ghHeaders(token),
+        body: JSON.stringify({ ref: "main", inputs: { queries: $("kQueries").value.trim(), exclude: $("kExclude").value.trim(),
+          save_queries: "true" } }),
+      });
+      $("kStatus").textContent = r.status === 204 ? t("kSaved") : t("sErr").replace("{s}", r.status);
+    } catch (e) {
+      $("kStatus").textContent = t("sErr").replace("{s}", e.message || e);
+    } finally {
+      $("kSave").disabled = false;
+    }
+  }
+
+  function applyFilters() { saveFilters(); render(); }
+
   function init() {
     $("sGo").addEventListener("click", startSearch);
     loadFilters();
+    // Filters apply only with the button (or Enter in a text box); a change only lights the button up.
     FILTER_IDS.forEach((id) =>
-      $(id).addEventListener("input", () => { $("minScoreOut").textContent = $("minScore").value; saveFilters(); render(); }));
+      $(id).addEventListener("input", () => { $("minScoreOut").textContent = $("minScore").value; $("fApply").classList.add("pending"); }));
+    ["q", "fLoc", "fExclude"].forEach((id) => $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") applyFilters(); }));
+    $("fApply").addEventListener("click", applyFilters);
+    $("kSave").addEventListener("click", saveKeywords);
     $("fReset").addEventListener("click", () => {
       FILTER_IDS.forEach((id) => { const n = $(id); if (n.type === "checkbox") n.checked = false; else n.value = n.defaultValue || ""; });
-      $("fUnseen").checked = true; $("minScore").value = "30"; $("sort").value = "score"; $("fAge").value = "0"; $("source").value = ""; $("fState").value = "";
-      $("minScoreOut").textContent = "30"; saveFilters(); render();
+      $("fUnseen").checked = false; $("minScore").value = "0"; $("sort").value = "score"; $("fAge").value = "0"; $("source").value = ""; $("fState").value = "";
+      $("minScoreOut").textContent = "0"; saveFilters(); render();
     });
+    $("emptyReset").addEventListener("click", () => $("fReset").click());
     $("langBtn").addEventListener("click", () => { lang = lang === "fa" ? "en" : "fa"; safeSet(STORAGE_LANG, lang); applyLang(); });
     bindLogin();
     applyLang();          // translate the login screen

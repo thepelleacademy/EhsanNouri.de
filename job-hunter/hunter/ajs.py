@@ -47,21 +47,30 @@ class Lookup:
         return bool(info and info.get("status") in HANDLED)
 
 
-def load(path: str | Path | None = None, creds: tuple[str, str] | None = None, log=print) -> Lookup:
-    raw = str(path or os.environ.get("AJS_STATUS_FILE", "")).strip()
-    if not raw or not Path(raw).is_file():
-        return Lookup()
-    path = Path(raw)
+def read_payload(path: Path, creds: tuple[str, str] | None, log=print) -> dict | None:
+    """The decrypted AI Job Search file, or None (missing, no login, unreadable)."""
+    if not path.is_file():
+        return None
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(payload, dict) and {"salt", "iv", "data"} <= payload.keys():
             if not creds:
                 log(f"[ajs] {path} is encrypted but no login is set — ignoring")
-                return Lookup()
+                return None
             payload = secure.decrypt_json(payload, *creds)
-        lookup = Lookup(payload.get("jobs", []))
-    except (ValueError, TypeError, AttributeError, secure.DecryptError) as error:
+        return payload if isinstance(payload, dict) else None
+    except (ValueError, TypeError, secure.DecryptError) as error:
         log(f"[ajs] could not read {path}: {error}")
+        return None
+
+
+def load(path: str | Path | None = None, creds: tuple[str, str] | None = None, log=print) -> Lookup:
+    raw = str(path or os.environ.get("AJS_STATUS_FILE", "")).strip()
+    if not raw:
         return Lookup()
+    payload = read_payload(Path(raw), creds, log)
+    if payload is None:
+        return Lookup()
+    lookup = Lookup(payload.get("jobs", []))
     log(f"[ajs] {len(lookup)} AI Job Search entries loaded (exported {payload.get('exported_at', '?')})")
     return lookup

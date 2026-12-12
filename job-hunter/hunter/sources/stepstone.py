@@ -17,12 +17,11 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 
-from .. import secure
+from . import pcfile
 from ..models import Job
 from ..textutils import strip_html
 from .base import Source
@@ -99,32 +98,7 @@ class StepstoneSource(Source):
 
     @staticmethod
     def load_file(path: Path, log=print, max_age_hours: float = 36) -> list[Job]:
-        if not path.exists():
-            log(f"[stepstone] {path} not found (PC run missing?) — skipping StepStone today")
-            return []
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(payload, dict) and {"salt", "iv", "data"} <= payload.keys():
-                user, pwd = os.environ.get("JOB_USERNAME", ""), os.environ.get("JOB_PASSWORD", "")
-                if not (user and pwd):
-                    log(f"[stepstone] {path} is encrypted but JOB_USERNAME/JOB_PASSWORD are not set — skipping")
-                    return []
-                payload = secure.decrypt_json(payload, user, pwd)
-            jobs = [Job.from_dict(d) for d in payload.get("jobs", [])]
-        except (ValueError, TypeError, secure.DecryptError) as error:
-            log(f"[stepstone] could not read {path}: {error}")
-            return []
-        fetched = str(payload.get("fetched_at", ""))
-        try:
-            age_h = (datetime.now(timezone.utc) - datetime.strptime(fetched, "%Y-%m-%dT%H:%M:%SZ")
-                     .replace(tzinfo=timezone.utc)).total_seconds() / 3600
-        except ValueError:
-            age_h = None
-        if age_h is not None and age_h > max_age_hours:
-            log(f"[stepstone] {path} is {age_h:.0f} h old (fetched {fetched}) — PC run missing, skipping")
-            return []
-        log(f"[stepstone] {len(jobs)} jobs from the PC file (fetched {fetched or '?'})")
-        return jobs
+        return pcfile.load("stepstone", path, log, max_age_hours)
 
     def fetch_live(self, client: httpx.Client, cfg: dict, lookback_days: int, log=print) -> list[Job]:
         queries = cfg.get("queries") or []

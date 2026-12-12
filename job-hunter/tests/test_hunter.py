@@ -86,7 +86,8 @@ def test_staffing_penalised(rules):
 def test_title_gate(rules):
     assert rules.title_relevant("Entwicklungsingenieur Mechanik (m/w/d)")
     assert not rules.title_relevant("Pflegefachkraft")
-    assert not rules.title_relevant("Werkstudent Konstruktion")
+    assert rules.title_relevant("Werkstudent Konstruktion")      # open to working-student roles before graduation
+    assert not rules.title_relevant("Praktikum Konstruktion")
 
 
 # ---------------------------------------------------------------- source parsers

@@ -52,7 +52,7 @@
       <section class="filters" aria-label="filters">
         <input id="q" type="search" data-i18n-ph="search" placeholder="Search title, company, city…">
         <label class="field"><span data-i18n="minScore">Min score</span>
-          <input id="minScore" type="range" min="0" max="100" value="30"><output id="minScoreOut">30</output>
+          <input id="minScore" type="range" min="0" max="100" value="0"><output id="minScoreOut">0</output>
         </label>
         <select id="source" aria-label="source"></select>
         <select id="sort" aria-label="sort">
@@ -71,9 +71,10 @@
           <option value="14" data-i18n="age14">Last 14 days</option>
           <option value="30" data-i18n="age30">Last 30 days</option>
         </select>
+        <button id="fApply" class="btn primary" type="button" data-i18n="apply">Apply filters</button>
         <button id="fReset" class="chip" type="button" data-i18n="reset">Reset filters</button>
         <div class="toggles">
-          <label class="toggle"><input type="checkbox" id="fUnseen" checked><span id="fUnseenLabel" data-i18n="fUnseen">Only new since my last visit</span></label>
+          <label class="toggle"><input type="checkbox" id="fUnseen"><span id="fUnseenLabel" data-i18n="fUnseen">Only new since my last visit</span></label>
           <label class="toggle"><input type="checkbox" id="fNew"><span data-i18n="fNew">New (3 days)</span></label>
           <label class="toggle"><input type="checkbox" id="fEnglish"><span data-i18n="fEnglish">English</span></label>
           <label class="toggle"><input type="checkbox" id="fSmall"><span data-i18n="fSmall">Small / startup</span></label>
@@ -88,6 +89,21 @@
         </div>
       </section>
 
+      <details class="filters search-panel" id="settingsPanel">
+        <summary data-i18n="kTitle">Search settings: sources and keywords</summary>
+        <p class="hint" id="kRun"></p>
+        <div class="kgrid" id="kSources"></div>
+        <div id="kLists"></div>
+        <p class="hint" data-i18n="kEditHint">Your own keywords are searched on every run (Arbeitsagentur, StepStone, LinkedIn) and count as relevant titles. Hidden words remove matching titles.</p>
+        <label class="field wide"><span data-i18n="kMine">My keywords (comma separated)</span>
+          <textarea id="kQueries" rows="2"></textarea></label>
+        <label class="field wide"><span data-i18n="kExclude">Hide titles with these words</span>
+          <input id="kExclude" type="search"></label>
+        <input id="kToken" type="password" autocomplete="off" data-i18n-ph="sTokenPh" placeholder="GitHub token (once, stays in this browser)">
+        <button id="kSave" class="btn primary" type="button" data-i18n="kSave">Save keywords and search now</button>
+        <p class="hint" id="kStatus" aria-live="polite"></p>
+      </details>
+
       <details class="filters search-panel" id="searchPanel">
         <summary data-i18n="sTitle">New search (keywords + cities)</summary>
         <p class="hint" data-i18n="sHint">Searches the Arbeitsagentur for these keywords now. Results join the list in about 5–10 minutes.</p>
@@ -101,7 +117,10 @@
 
       <p class="count" id="count" aria-live="polite"></p>
       <section class="list" id="list"></section>
-      <p class="empty" id="empty" hidden data-i18n="empty">No jobs match these filters.</p>
+      <div class="empty" id="empty" hidden>
+        <p id="emptyText" data-i18n="empty">No jobs match these filters.</p>
+        <button id="emptyReset" class="btn primary" type="button" data-i18n="showAll">Show all jobs</button>
+      </div>
     </main>
 
     <footer class="foot">

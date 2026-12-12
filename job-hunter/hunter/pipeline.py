@@ -36,15 +36,18 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
     # 1) fetch -------------------------------------------------------------------------------
     fetched: list[Job] = []
     errors: list[str] = []
+    per_source: dict[str, int] = {}
     for src in sources:
         try:
             batch = src.fetch(client, profile, lookback, log)
         except Exception as error:  # noqa: BLE001
             log(f"[run] source {src.name} crashed: {error}")
             errors.append(f"{src.name} crashed")
+            per_source[src.name] = -1
             continue
         if not batch:
             errors.append(f"{src.name}: 0 jobs")
+        per_source[src.name] = len(batch)
         fetched += batch
     log(f"[run] fetched {len(fetched)} raw jobs")
 
@@ -139,7 +142,9 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
         state.prune(int(cfg["keep_days"]), today)
         state.save()
         handled = ajs.load(creds=env.creds, log=log)   # AI Job Search tracker + /rank (empty if no file)
-        published = export_site(state, SITE_DATA_PATH, int(cfg["min_publish_score"]), creds=env.creds, ajs=handled)
+        meta = search_meta(profile, per_source, len(kept), errors, day)
+        published = export_site(state, SITE_DATA_PATH, int(cfg["min_publish_score"]), creds=env.creds, ajs=handled,
+                                meta=meta)
         summary["published_total"] = published
         if not no_notify and env.telegram_token and env.telegram_chat_id:
             alert = [j for j in kept if not handled.handled(j)]   # never alert about a job already handled
@@ -149,3 +154,24 @@ def run(profile: dict, companies: list[dict], env: Env, state: State, *, dry: bo
     if own_client:
         client.close()
     return summary
+
+
+def search_meta(profile: dict, per_source: dict[str, int], kept: int, errors: list[str], day: str) -> dict:
+    """What the dashboard shows under "Search settings": the keywords and sources the hunt used."""
+    q = profile.get("queries") or {}
+    saved = profile.get("saved_search") or {}
+    return {
+        "date": day,
+        "sources": per_source,
+        "kept": kept,
+        "errors": errors,
+        "queries": {"de": q.get("de") or [], "en": q.get("en") or [], "arbeitsagentur": q.get("arbeitsagentur") or []},
+        "saved": {"queries": saved.get("queries") or [], "exclude": saved.get("exclude") or [],
+                  "updated_at": saved.get("updated_at", "")},
+        "stepstone": (profile.get("stepstone") or {}).get("queries") or [],
+        "linkedin": (profile.get("linkedin") or {}).get("queries") or [],
+        "cities": [c.get("city") for c in profile.get("search_locations") or [] if c.get("city")],
+        "title_keywords": profile.get("title_keywords") or [],
+        "exclude": profile.get("exclude_title_patterns") or [],
+        "min_publish_score": (profile.get("settings") or {}).get("min_publish_score"),
+    }

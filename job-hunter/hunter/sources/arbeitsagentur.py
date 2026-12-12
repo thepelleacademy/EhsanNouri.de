@@ -17,8 +17,8 @@ from .base import Source, get_json
 
 API_KEY = "jobboerse-jobsuche"
 ENDPOINTS = [
+    "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs",   # v4 answers 403 since 12/2026
     "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs",
-    "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs",
 ]
 DETAIL_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobdetails/{b64}"
 JOB_PAGE = "https://www.arbeitsagentur.de/jobsuche/jobdetail/{ref}"
