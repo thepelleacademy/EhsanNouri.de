@@ -5,7 +5,6 @@ import './styles.css';
 import { C, asset, isPreview } from './content.js';
 import { initI18n, setLang, getLang, onLangChange, t, L, fill, num, applyStaticTexts } from './i18n.js';
 import { initTheme, refreshThemeMenu } from './theme.js';
-import { initViewer } from './scene.js';
 import { createRing } from './ring.js';
 import { openSheet, closeSheet, sheetIsOpen } from './sheet.js';
 import { mediaFor, coverFor, certFiles } from './media.js';
@@ -861,4 +860,7 @@ initNavMenus();
 onLangChange(renderAll);
 initI18n();
 route();
-initViewer($('#scene'), $('#viewer'));
+// three.js is loaded on its own after the page is up, so text and menus appear without waiting for it.
+import('./scene.js')
+  .then(({ initViewer }) => initViewer($('#scene'), $('#viewer')))
+  .catch(() => $('#viewer').classList.add('no-webgl'));

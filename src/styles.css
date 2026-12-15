@@ -1862,7 +1862,10 @@ h3 {
     min-height: 100%;
   }
   .panel-overview:not([hidden]) {
-    height: 100%;
+    /* fill the window, but grow (and scroll) instead of letting the tiles cover the buttons on short screens */
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    height: auto;
+    min-height: 100%;
   }
   .career-list {
     max-height: calc(100dvh - var(--bar-h) - 200px);
@@ -2083,4 +2086,15 @@ h3 {
 }
 :lang(fa) .dock a {
   font-size: 0.625rem;
+}
+
+/* Shown only when JavaScript is off (filled at build time from content/*.json) */
+.noscript {
+  max-width: 46rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+  line-height: 1.7;
+}
+.noscript a {
+  color: inherit;
 }

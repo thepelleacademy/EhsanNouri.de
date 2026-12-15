@@ -85,6 +85,11 @@ export function setLang(lang, { persist = false } = {}) {
   root.dir = RTL.has(lang) ? 'rtl' : 'ltr';
   document.title = L(C.site.meta?.title) || C.site.name;
   document.querySelector('meta[name="description"]')?.setAttribute('content', L(C.site.meta?.description) || '');
+  // A page opened as /?lang=xx is its own language version (hreflang); point its canonical at itself.
+  const canon = document.querySelector('link[rel="canonical"]');
+  if (canon && C.site.domain && new URLSearchParams(location.search).has('lang')) {
+    canon.setAttribute('href', `https://${C.site.domain}/?lang=${lang}`);
+  }
   applyStaticTexts();
   listeners.forEach((fn) => fn(lang));
 }

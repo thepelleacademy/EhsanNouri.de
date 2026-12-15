@@ -11,7 +11,10 @@ media/          project photos/videos and certificate scans (uploaded in /admin)
 public/         photo (img/), CV (files/), favicon, robots.txt
 src/            the site (Vite + three.js)
 admin/          the admin panel (/admin)
+build/seo.js    build step: SEO meta, JSON-LD, sitemap.xml from content/*.json
 ```
+
+Notes for AI assistants and contributors: see `CLAUDE.md`.
 
 ## Admin panel (`/admin`)
 
