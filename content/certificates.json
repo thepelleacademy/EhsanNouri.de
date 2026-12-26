@@ -100,6 +100,25 @@
   ],
   "items": [
     {
+      "id": "cswp",
+      "visible": true,
+      "group": "solidworks",
+      "issuer": "dassault",
+      "year": "2026",
+      "code": "CSWP",
+      "verify": "",
+      "title": {
+        "fa": "CSWP طراحی مکانیکی",
+        "en": "CSWP Mechanical Design",
+        "de": "CSWP Mechanical Design"
+      },
+      "detail": {
+        "fa": "Certified SOLIDWORKS Professional",
+        "en": "Certified SOLIDWORKS Professional",
+        "de": "Certified SOLIDWORKS Professional"
+      }
+    },
+    {
       "id": "cswa",
       "visible": true,
       "group": "solidworks",
